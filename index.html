@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <div class="app-shell">
@@ -79,7 +79,7 @@
       <div class="home-top-actions">
         <button id="btn-open-mix" class="btn-chunky purple" type="button">🎲 섞어 풀기</button>
         <button id="btn-open-collection" class="btn-chunky secondary" type="button">
-          🏡 펫 놀이터 (<span id="pet-count">0</span>/8)
+          🏡 펫 놀이터 (<span id="pet-count">0</span>/9)
         </button>
       </div>
 
@@ -119,8 +119,8 @@
       <div class="mix-card">
         <p class="section-label"><span>빠른 선택</span></p>
         <div class="mix-presets">
-          <button id="btn-preset-easy" class="btn-chunky cream" type="button">쉬운 단 (2·3·4·5)</button>
-          <button id="btn-preset-all" class="btn-chunky cream" type="button">전체 (2~9단)</button>
+          <button id="btn-preset-easy" class="btn-chunky cream" type="button">쉬운 단 (1~5단)</button>
+          <button id="btn-preset-all" class="btn-chunky cream" type="button">전체 (1~9단)</button>
         </div>
 
         <p class="section-label"><span>도전할 단 고르기 (1개 이상)</span></p>
@@ -250,7 +250,7 @@
       <div id="playground-stage" class="playground-stage"></div>
 
       <p class="section-label" style="margin-bottom: 8px;">
-        <span>🐾 친구들 (<span id="collection-count">0</span> / 8)</span>
+        <span>🐾 친구들 (<span id="collection-count">0</span> / 9)</span>
         <span style="font-size: 0.78rem;">구출한 친구를 눌러 놀아줘!</span>
       </p>
       <div id="collection-grid" class="collection-grid"></div>
@@ -354,6 +354,6 @@
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=6"></script>
+  <script type="module" src="./app.js?v=7"></script>
 </body>
 </html>

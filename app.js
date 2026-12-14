@@ -213,7 +213,7 @@ function renderMixSetup() {
   el.mixBestLabel.textContent = String(progress.mixBestScore || 0);
   el.mixDanChips.innerHTML = '';
 
-  [2, 3, 4, 5, 6, 7, 8, 9].forEach((dan) => {
+  [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach((dan) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `dan-chip ${selectedMixDans.has(dan) ? 'selected' : ''}`;
@@ -900,13 +900,13 @@ if (!progress.hasSeenGuide) {
 
 document.getElementById('btn-preset-easy').addEventListener('click', () => {
   playTap(progress.settings.sfx);
-  selectedMixDans = new Set([2, 3, 4, 5]);
+  selectedMixDans = new Set([1, 2, 3, 4, 5]);
   renderMixSetup();
 });
 
 document.getElementById('btn-preset-all').addEventListener('click', () => {
   playTap(progress.settings.sfx);
-  selectedMixDans = new Set([2, 3, 4, 5, 6, 7, 8, 9]);
+  selectedMixDans = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   renderMixSetup();
 });
 
@@ -1043,7 +1043,7 @@ function renderSongUI() {
   });
 
   el.songDanChips.innerHTML = '';
-  [2, 3, 4, 5, 6, 7, 8, 9].forEach((d) => {
+  [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach((d) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `song-dan-chip ${songState.dan === d ? 'active' : ''}`;

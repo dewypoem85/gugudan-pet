@@ -764,7 +764,7 @@ button:active {
 
 .dan-chips {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
 
@@ -1069,18 +1069,18 @@ button:active {
 /* SONG KARAOKE VIEW */
 .song-dan-chips {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 3px;
   margin-bottom: 8px;
 }
 
 .song-dan-chip {
-  padding: 6px 2px;
-  border-radius: 10px;
+  padding: 6px 1px;
+  border-radius: 9px;
   background: #FFFFFF;
   border: 2px solid var(--border-soft);
   color: var(--text-sub);
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   box-shadow: 0 2px 0 #E5CFAF;
 }
 

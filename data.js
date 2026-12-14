@@ -1,5 +1,15 @@
 export const TABLES = [
   {
+    dan: 1,
+    petName: '아롱이',
+    petEmoji: '🐿️',
+    islandName: '도토리 정원',
+    hintEmoji: '🌰',
+    color: '#E6FFFA',
+    accent: '#0D9488',
+    cheer: '아롱아롱! 1단은 그대로 나와서 정말 쉽지!'
+  },
+  {
     dan: 2,
     petName: '깡총이',
     petEmoji: '🐰',
