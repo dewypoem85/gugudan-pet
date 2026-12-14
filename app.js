@@ -838,7 +838,9 @@ function renderPlayground(customSpeech = null) {
 }
 
 // Global event listeners
-document.addEventListener('pointerdown', () => unlockAudio(), { once: true });
+document.addEventListener('pointerdown', () => {
+  unlockAudio();
+});
 
 el.btnToggleSfx.addEventListener('click', () => {
   progress.settings.sfx = !progress.settings.sfx;
@@ -861,12 +863,18 @@ el.tabJump.addEventListener('click', () => {
   playTap(progress.settings.sfx);
   selectedHomeMode = 'jump';
   renderHome();
+if (!progress.hasSeenGuide) {
+  openGuide();
+}
 });
 
 el.tabBattle.addEventListener('click', () => {
   playTap(progress.settings.sfx);
   selectedHomeMode = 'battle';
   renderHome();
+if (!progress.hasSeenGuide) {
+  openGuide();
+}
 });
 
 document.getElementById('btn-open-mix').addEventListener('click', () => {
@@ -878,6 +886,9 @@ document.getElementById('btn-open-mix').addEventListener('click', () => {
 document.getElementById('btn-mix-back').addEventListener('click', () => {
   playTap(progress.settings.sfx);
   renderHome();
+if (!progress.hasSeenGuide) {
+  openGuide();
+}
   showView('home');
 });
 
@@ -907,6 +918,9 @@ document.getElementById('btn-open-collection').addEventListener('click', () => {
 document.getElementById('btn-collection-back').addEventListener('click', () => {
   playTap(progress.settings.sfx);
   renderHome();
+if (!progress.hasSeenGuide) {
+  openGuide();
+}
   showView('home');
 });
 
@@ -915,12 +929,18 @@ document.getElementById('btn-play-back').addEventListener('click', () => {
   session = null;
   el.stageCard.classList.remove('fever');
   renderHome();
+if (!progress.hasSeenGuide) {
+  openGuide();
+}
   showView('home');
 });
 
 document.getElementById('btn-result-home').addEventListener('click', () => {
   playTap(progress.settings.sfx);
   renderHome();
+if (!progress.hasSeenGuide) {
+  openGuide();
+}
   showView('home');
 });
 
@@ -1073,6 +1093,7 @@ function renderSongUI() {
   }
 
   el.btnSongPlay.textContent = songState.playing ? '⏸️ 잠시 멈춤' : '▶️ 노래 시작!';
+  document.getElementById('btn-song-to-game').textContent = `🎮 ${songState.dan}단 게임하러 가기!`;
   if (!songState.pausedForBlank) {
     el.songChoices.style.display = 'none';
     el.songChoices.innerHTML = '';
@@ -1388,6 +1409,9 @@ document.getElementById('btn-song-back').addEventListener('click', () => {
   playTap(progress.settings.sfx);
   stopSong(false);
   renderHome();
+if (!progress.hasSeenGuide) {
+  openGuide();
+}
   showView('home');
 });
 
@@ -1419,7 +1443,8 @@ document.querySelectorAll('.tempo-btn').forEach((btn) => {
   });
 });
 
-el.btnSongPlay.addEventListener('click', () => {
+el.btnSongPlay.addEventListener('click', async () => {
+  await unlockAudio();
   playTap(progress.settings.sfx);
   if (songState.playing) {
     stopSong(true);
@@ -1427,6 +1452,47 @@ el.btnSongPlay.addEventListener('click', () => {
   } else {
     startSong();
   }
+});
+
+document.getElementById('btn-song-to-game').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  stopSong(false);
+  startTableSession(songState.dan, 'jump');
+});
+
+const guideModal = document.getElementById('guide-modal');
+
+function openGuide() {
+  guideModal.classList.add('open');
+}
+
+function closeGuide() {
+  progress.hasSeenGuide = true;
+  saveProgress(progress);
+  guideModal.classList.remove('open');
+}
+
+document.getElementById('btn-open-guide').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  openGuide();
+});
+
+document.getElementById('btn-guide-home').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  closeGuide();
+});
+
+document.getElementById('btn-guide-song-start').addEventListener('click', async () => {
+  await unlockAudio();
+  playTap(progress.settings.sfx);
+  closeGuide();
+  songState.dan = 2;
+  songState.mode = 'sing';
+  songState.verseIndex = 0;
+  songState.beatIndex = 0;
+  renderSongUI();
+  showView('song');
+  startSong();
 });
 
 document.getElementById('btn-song-restart').addEventListener('click', () => {
@@ -1448,6 +1514,9 @@ document.getElementById('btn-open-magic').addEventListener('click', () => {
 document.getElementById('btn-magic-back').addEventListener('click', () => {
   playTap(progress.settings.sfx);
   renderHome();
+if (!progress.hasSeenGuide) {
+  openGuide();
+}
   showView('home');
 });
 
@@ -1471,3 +1540,6 @@ if ('serviceWorker' in navigator) {
 }
 
 renderHome();
+if (!progress.hasSeenGuide) {
+  openGuide();
+}

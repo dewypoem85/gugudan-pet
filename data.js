@@ -231,6 +231,7 @@ const DEFAULT_PROGRESS = {
   petLevels: {},
   ownedAccessories: ['none'],
   equippedAccessory: {},
+  hasSeenGuide: false,
   settings: {
     inputMode: 'choice',
     sfx: true,
@@ -255,6 +256,7 @@ export function loadProgress() {
       petLevels: { ...(parsed.petLevels || {}) },
       ownedAccessories: owned,
       equippedAccessory: { ...(parsed.equippedAccessory || {}) },
+      hasSeenGuide: Boolean(parsed.hasSeenGuide),
       settings: {
         inputMode: parsed.settings?.inputMode === 'keypad' ? 'keypad' : 'choice',
         sfx: parsed.settings?.sfx !== false,

@@ -19,6 +19,48 @@
   <div class="app-shell">
     <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
 
+    <!-- WELCOME / GAME GUIDE MODAL -->
+    <div id="guide-modal" class="guide-overlay" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+      <div class="guide-card">
+        <div style="font-size: 2.8rem; line-height: 1.1;">🐾🎵</div>
+        <h2 id="guide-title" style="margin: 6px 0 4px; color: #D95F22;">구구단 펫 탐험대에 온 걸 환영해!</h2>
+        <p style="margin: 0 0 12px; font-size: 0.9rem; color: var(--text-sub);">
+          노래부터 듣고 놀면서 구구단을 배워보자!
+        </p>
+
+        <div class="guide-steps">
+          <div class="guide-step">
+            <span class="guide-icon">🎵</span>
+            <div>
+              <strong>1. 노래로 먼저 따라 불러요!</strong>
+              <small>신나는 리듬에 맞춰 입으로 먼저 익혀요</small>
+            </div>
+          </div>
+          <div class="guide-step">
+            <span class="guide-icon">🐸</span>
+            <div>
+              <strong>2. 점프 놀이로 원리를 알아요!</strong>
+              <small>뛰어 세기와 그림 묶음으로 쉽게 이해해요</small>
+            </div>
+          </div>
+          <div class="guide-step">
+            <span class="guide-icon">🏡</span>
+            <div>
+              <strong>3. 펫을 구출해 사탕으로 키워요!</strong>
+              <small>간식을 주고 멋진 모자도 씌워줄 수 있어요</small>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-guide-song-start" class="btn-chunky pink" type="button" style="width: 100%; padding: 14px; margin-bottom: 8px;">
+          🎵 2단 노래 듣고 시작하기!
+        </button>
+        <button id="btn-guide-home" class="btn-chunky cream" type="button" style="width: 100%; padding: 10px; font-size: 0.95rem;">
+          🏝️ 바로 섬 지도 보기
+        </button>
+      </div>
+    </div>
+
     <!-- 1. HOME VIEW -->
     <section id="view-home" class="view active" aria-label="홈 화면">
       <header class="home-header">
@@ -60,7 +102,8 @@
       </div>
 
       <div class="section-label">
-        <span>🏝️ 구구단 섬을 골라봐! (쉬운 순서)</span>
+        <span>🏝️ 구구단 섬을 골라봐!</span>
+        <button id="btn-open-guide" class="icon-pill-btn" type="button" style="font-size: 0.82rem; padding: 4px 9px;">❓ 게임 가이드</button>
       </div>
       <div id="island-grid" class="island-grid"></div>
     </section>
@@ -260,6 +303,9 @@
         <button id="btn-song-play" class="btn-chunky pink" type="button" style="flex: 2;">▶️ 노래 시작!</button>
         <button id="btn-song-restart" class="btn-chunky cream" type="button" style="flex: 1;">🔄 처음부터</button>
       </div>
+      <button id="btn-song-to-game" class="btn-chunky green" type="button" style="width: 100%; margin-top: 8px;">
+        🎮 이 단 게임하러 가기!
+      </button>
     </section>
 
     <!-- 7. 9단 FINGER MAGIC VIEW -->

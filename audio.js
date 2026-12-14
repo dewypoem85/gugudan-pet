@@ -13,28 +13,28 @@ function ensureAudioContext() {
   return audioCtx;
 }
 
-export function unlockAudio() {
+export async function unlockAudio() {
   const ctx = ensureAudioContext();
   if (!ctx) return;
   if (ctx.state === 'suspended') {
-    ctx.resume().catch(() => {});
+    try {
+      await ctx.resume();
+    } catch {
+      // Ignore resume errors
+    }
   }
   try {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    gain.gain.value = 0.0001;
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.01);
+    const buffer = ctx.createBuffer(1, 1, 22050);
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(ctx.destination);
+    src.start(0);
   } catch {
-    // Ignore unlock errors
+    // Ignore buffer unlock errors
   }
 }
 
-function playTone(freq, startOffset, duration, type = 'sine', peakGain = 0.14) {
-  const ctx = ensureAudioContext();
-  if (!ctx) return;
+function scheduleTone(ctx, freq, startOffset, duration, type = 'sine', peakGain = 0.16) {
   try {
     const now = ctx.currentTime + startOffset;
     const osc = ctx.createOscillator();
@@ -54,6 +54,16 @@ function playTone(freq, startOffset, duration, type = 'sine', peakGain = 0.14) {
     osc.stop(now + duration + 0.02);
   } catch {
     // Ignore audio errors
+  }
+}
+
+function playTone(freq, startOffset, duration, type = 'sine', peakGain = 0.16) {
+  const ctx = ensureAudioContext();
+  if (!ctx) return;
+  if (ctx.state === 'suspended') {
+    ctx.resume().then(() => scheduleTone(ctx, freq, startOffset, duration, type, peakGain)).catch(() => {});
+  } else {
+    scheduleTone(ctx, freq, startOffset, duration, type, peakGain);
   }
 }
 
@@ -120,20 +130,22 @@ export function playSongBeat(beatIndex, verseIndex = 0, enabled = true) {
   const note = phrase[beatIndex % 4];
 
   if (beatIndex === 0) {
-    // Downbeat bass + melody
-    playTone(130.81, 0, 0.14, 'triangle', 0.13);
-    playTone(note, 0, 0.2, 'triangle', 0.14);
+    // Downbeat bass + warm chord + bright melody
+    playTone(130.81, 0, 0.2, 'triangle', 0.18);
+    playTone(note * 0.5, 0, 0.22, 'sine', 0.12);
+    playTone(note, 0, 0.26, 'triangle', 0.22);
   } else if (beatIndex === 1) {
-    // Light clap/woodblock + melody
-    playTone(920, 0, 0.04, 'square', 0.04);
-    playTone(note, 0, 0.18, 'triangle', 0.13);
+    // Light rhythm woodblock + melody
+    playTone(920, 0, 0.05, 'triangle', 0.08);
+    playTone(note, 0, 0.22, 'triangle', 0.2);
   } else if (beatIndex === 2) {
-    // Emphasized answer beat
-    playTone(196.0, 0, 0.14, 'triangle', 0.11);
-    playTone(note, 0, 0.24, 'sine', 0.16);
+    // Emphasized answer beat + octave sparkle
+    playTone(196.0, 0, 0.2, 'triangle', 0.16);
+    playTone(note, 0, 0.28, 'triangle', 0.24);
+    playTone(note * 2, 0.04, 0.18, 'sine', 0.09);
   } else {
-    // Rest / light transition tap
-    playTone(840, 0, 0.035, 'sine', 0.05);
+    // Light upbeat transition
+    playTone(note * 0.5, 0, 0.12, 'sine', 0.1);
   }
 }
 
@@ -149,7 +161,9 @@ export function speakKorean(text, enabled = true) {
   if (!enabled) return;
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
-    window.speechSynthesis.cancel();
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+    }
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = 'ko-KR';
     utter.rate = 0.95;
