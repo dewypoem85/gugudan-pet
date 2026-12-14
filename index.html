@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=13" />
+  <link rel="stylesheet" href="./styles.css?v=14" />
 </head>
 <body>
   <div class="app-shell">
@@ -267,22 +267,43 @@
       <div id="song-dan-chips" class="song-dan-chips"></div>
 
       <div class="song-controls-card">
-        <div class="mode-tabs" style="margin-bottom: 6px;">
+        <div class="mode-tabs mode-tabs-3" style="margin-bottom: 6px;">
           <button id="song-mode-sing" class="mode-tab active" type="button">
             <span>🎤 따라 부르기</span>
           </button>
           <button id="song-mode-blank" class="mode-tab" type="button">
             <span>🎯 빈칸 떼창</span>
           </button>
+          <button id="song-mode-youtube" class="mode-tab" type="button">
+            <span>📺 진짜 동요</span>
+          </button>
         </div>
-        <div class="tempo-row">
+        <div id="song-tempo-row" class="tempo-row">
           <button class="icon-pill-btn tempo-btn" type="button" data-tempo="slow">🐢 느리게</button>
           <button class="icon-pill-btn tempo-btn active-pill" type="button" data-tempo="normal">🐰 보통</button>
           <button class="icon-pill-btn tempo-btn" type="button" data-tempo="fast">🚀 빠르게</button>
         </div>
       </div>
 
-      <div class="song-stage">
+      <div id="song-youtube-box" class="song-youtube-box" style="display: none;">
+        <div class="yt-presets">
+          <button class="icon-pill-btn yt-btn active-pill" type="button" data-yt="6EGjhlWU4xI">🦈 핑크퐁 구구단</button>
+          <button class="icon-pill-btn yt-btn" type="button" data-yt="c3u-Jh9Uk9Y">🎶 주니토니 구구단</button>
+        </div>
+        <div class="yt-frame-wrap">
+          <iframe
+            id="song-yt-iframe"
+            title="구구단 동요 유튜브"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          ></iframe>
+        </div>
+        <a id="song-yt-link" class="yt-ext-link" href="https://www.youtube.com/watch?v=6EGjhlWU4xI" target="_blank" rel="noopener noreferrer">
+          📺 영상이 안 나오면 YouTube 앱에서 열기 ↗
+        </a>
+      </div>
+
+      <div id="song-stage" class="song-stage">
         <div id="song-pet-avatar" class="pg-avatar" style="width: 68px; height: 68px; font-size: 2.9rem; margin: 0 auto 6px;">
           <span id="song-pet-hat" class="pet-hat" aria-hidden="true"></span>
           <span id="song-pet-emoji">🐰</span>
@@ -299,7 +320,7 @@
 
       <div id="song-choices" class="song-choices" style="display: none;"></div>
 
-      <div class="song-bottom-bar">
+      <div id="song-bottom-bar" class="song-bottom-bar">
         <button id="btn-song-play" class="btn-chunky pink" type="button" style="flex: 2;">▶️ 노래 시작!</button>
         <button id="btn-song-restart" class="btn-chunky cream" type="button" style="flex: 1;">🔄 처음부터</button>
       </div>
@@ -354,6 +375,6 @@
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=13"></script>
+  <script type="module" src="./app.js?v=14"></script>
 </body>
 </html>

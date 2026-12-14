@@ -37,7 +37,8 @@ let chestState = { taps: 0, opened: false, baseEarned: 0, bonus: 0 };
 
 const songState = {
   dan: 1,
-  mode: 'sing', // 'sing' | 'blank'
+  mode: 'sing', // 'sing' | 'blank' | 'youtube'
+  ytId: '6EGjhlWU4xI',
   tempo: 'normal', // 'slow' | 'normal' | 'fast'
   playing: false,
   pausedForBlank: false,
@@ -121,6 +122,13 @@ const el = {
   songDanChips: document.getElementById('song-dan-chips'),
   songModeSing: document.getElementById('song-mode-sing'),
   songModeBlank: document.getElementById('song-mode-blank'),
+  songModeYoutube: document.getElementById('song-mode-youtube'),
+  songTempoRow: document.getElementById('song-tempo-row'),
+  songYoutubeBox: document.getElementById('song-youtube-box'),
+  songYtIframe: document.getElementById('song-yt-iframe'),
+  songYtLink: document.getElementById('song-yt-link'),
+  songStage: document.getElementById('song-stage'),
+  songBottomBar: document.getElementById('song-bottom-bar'),
   songPetAvatar: document.getElementById('song-pet-avatar'),
   songPetHat: document.getElementById('song-pet-hat'),
   songPetEmoji: document.getElementById('song-pet-emoji'),
@@ -155,6 +163,9 @@ if (!history.state || !history.state.view) {
 function showView(name, pushHistory = true) {
   if (name !== 'song') {
     stopSong(false);
+    if (el.songYtIframe && el.songYtIframe.src) {
+      el.songYtIframe.src = '';
+    }
   }
   currentView = name;
   Object.entries(views).forEach(([key, node]) => {
@@ -1055,6 +1066,27 @@ function renderSongUI() {
   el.songCandies.textContent = String(progress.candies);
   el.songModeSing.classList.toggle('active', songState.mode === 'sing');
   el.songModeBlank.classList.toggle('active', songState.mode === 'blank');
+  el.songModeYoutube.classList.toggle('active', songState.mode === 'youtube');
+
+  const isYt = songState.mode === 'youtube';
+  el.songDanChips.style.display = isYt ? 'none' : 'grid';
+  el.songTempoRow.style.display = isYt ? 'none' : 'flex';
+  el.songStage.style.display = isYt ? 'none' : 'block';
+  el.songBottomBar.style.display = isYt ? 'none' : 'flex';
+  el.songYoutubeBox.style.display = isYt ? 'block' : 'none';
+
+  if (isYt) {
+    const embedUrl = `https://www.youtube.com/embed/${songState.ytId}?rel=0`;
+    if (el.songYtIframe.src !== embedUrl) {
+      el.songYtIframe.src = embedUrl;
+    }
+    el.songYtLink.href = `https://www.youtube.com/watch?v=${songState.ytId}`;
+    document.querySelectorAll('.yt-btn').forEach((btn) => {
+      btn.classList.toggle('active-pill', btn.dataset.yt === songState.ytId);
+    });
+    document.getElementById('btn-song-to-game').textContent = `🎮 ${songState.dan}단 게임하러 가기!`;
+    return;
+  }
 
   document.querySelectorAll('.tempo-btn').forEach((btn) => {
     btn.classList.toggle('active-pill', btn.dataset.tempo === songState.tempo);
@@ -1315,6 +1347,9 @@ function stopSong(updateUi = true) {
       // ignore
     }
   }
+  if (el.songYtIframe && songState.mode !== 'youtube' && el.songYtIframe.src) {
+    el.songYtIframe.src = '';
+  }
   if (updateUi) {
     renderSongUI();
   }
@@ -1496,6 +1531,21 @@ el.songModeBlank.addEventListener('click', () => {
   songState.mode = 'blank';
   songState.beatIndex = 0;
   renderSongUI();
+});
+
+el.songModeYoutube.addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  stopSong(false);
+  songState.mode = 'youtube';
+  renderSongUI();
+});
+
+document.querySelectorAll('.yt-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    songState.ytId = btn.dataset.yt;
+    renderSongUI();
+  });
 });
 
 document.querySelectorAll('.tempo-btn').forEach((btn) => {
