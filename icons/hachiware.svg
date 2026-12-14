@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- Ears -->
+  <path d="M22 48 L18 14 L48 30 Z" fill="#5BA4E5" stroke="#2C3E50" stroke-width="4" stroke-linejoin="round" />
+  <path d="M98 48 L102 14 L72 30 Z" fill="#5BA4E5" stroke="#2C3E50" stroke-width="4" stroke-linejoin="round" />
+  <path d="M25 42 L23 23 L41 33 Z" fill="#FFB6C1" />
+  <path d="M95 42 L97 23 L79 33 Z" fill="#FFB6C1" />
+
+  <!-- Head base -->
+  <ellipse cx="60" cy="64" rx="44" ry="40" fill="#FFFFFF" stroke="#2C3E50" stroke-width="4" />
+
+  <!-- Hachiware blue V-pattern bangs -->
+  <path d="M18 52 C22 30, 42 22, 60 36 C78 22, 98 30, 102 52 C92 46, 75 48, 60 60 C45 48, 28 46, 18 52 Z" fill="#5BA4E5" stroke="#2C3E50" stroke-width="3.5" stroke-linejoin="round" />
+
+  <!-- Eyes -->
+  <circle cx="43" cy="65" r="5.5" fill="#2C3E50" />
+  <circle cx="77" cy="65" r="5.5" fill="#2C3E50" />
+  <circle cx="41.5" cy="63" r="2" fill="#FFFFFF" />
+  <circle cx="75.5" cy="63" r="2" fill="#FFFFFF" />
+
+  <!-- Rosy cheeks -->
+  <ellipse cx="30" cy="74" rx="6" ry="3.5" fill="#FF9EB5" opacity="0.8" />
+  <ellipse cx="90" cy="74" rx="6" ry="3.5" fill="#FF9EB5" opacity="0.8" />
+
+  <!-- Nose & cute 'ω' mouth -->
+  <ellipse cx="60" cy="73" rx="3.2" ry="2.2" fill="#FF8DA1" />
+  <path d="M51 78 Q55.5 83 60 77 Q64.5 83 69 78" fill="none" stroke="#2C3E50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

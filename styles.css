@@ -227,9 +227,17 @@ button:active {
 }
 
 .candy-badge {
-  background: #FFE8F1;
-  border-color: #FF8FB8;
-  color: #B91C5A;
+  background: #E6F4FF;
+  border-color: #60A5FA;
+  color: #1E40AF;
+}
+
+.hachi-icon {
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.22em;
+  display: inline-block;
+  object-fit: contain;
 }
 
 /* HOME ACTIONS & MODE BAR */

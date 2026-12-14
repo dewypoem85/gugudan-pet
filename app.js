@@ -28,6 +28,7 @@ import {
 } from './audio.js';
 
 const progress = loadProgress();
+const HACHI_IMG = '<img src="./icons/hachiware.svg" class="hachi-icon" alt="하치와레" />';
 let selectedHomeMode = 'battle'; // 'jump' | 'battle'
 let selectedMixDans = new Set([2, 3, 4, 5]);
 let selectedPlaygroundDan = null;
@@ -391,7 +392,12 @@ function spawnConfetti(icons = ['⭐', '✨', '🎉', '💛', '🌟']) {
   for (let i = 0; i < 12; i++) {
     const piece = document.createElement('span');
     piece.className = 'confetti-piece';
-    piece.textContent = icons[i % icons.length];
+    const token = icons[i % icons.length];
+    if (token === 'HACHI') {
+      piece.innerHTML = HACHI_IMG;
+    } else {
+      piece.textContent = token;
+    }
     const startX = 40 + Math.random() * 20;
     const startY = 38 + Math.random() * 14;
     const tx = (Math.random() - 0.5) * 240;
@@ -412,7 +418,7 @@ function updateComboDisplay() {
   el.stageCard.classList.toggle('fever', Boolean(isFever));
 
   if (isFever) {
-    el.playComboBadge.textContent = `🔥 피버! 🍬×2`;
+    el.playComboBadge.innerHTML = `🔥 피버! ${HACHI_IMG}×2`;
     el.playComboBadge.classList.add('show');
   } else if (session && session.combo >= 2) {
     el.playComboBadge.textContent = `🔥 ${session.combo}콤보`;
@@ -501,7 +507,7 @@ function handleAnswer(value, clickedBtn = null) {
 
     updateComboDisplay();
     triggerPetAnim('jump');
-    spawnConfetti(isFeverNow ? ['🔥', '🍬', '⭐', '✨'] : ['⭐', '✨', '🎉', '🍬']);
+    spawnConfetti(isFeverNow ? ['🔥', 'HACHI', '⭐', '✨'] : ['⭐', '✨', '🎉', 'HACHI']);
 
     renderJumpTrail(q.dan, q.b, true, session.mode === 'jump');
     if (session.hintOpen) {
@@ -511,7 +517,7 @@ function handleAnswer(value, clickedBtn = null) {
     const chant = getGugudanChant(q.dan, q.b);
     const tip = getLogicTip(q.dan, q.b);
     el.playEquation.textContent = `${q.dan} × ${q.b} = ${ans}`;
-    el.playSpeech.textContent = `정답! ${tip} (+🍬${candyGain})`;
+    el.playSpeech.innerHTML = `정답! ${tip} (+${HACHI_IMG}${candyGain})`;
 
     if (progress.settings.voice) {
       speakKorean(`${chant}! 정답!`, true);
@@ -637,7 +643,7 @@ function finishSession() {
 
   el.resultScore.textContent = `${finished.firstTryCorrect} / ${finished.initialTotal}`;
   el.resultCombo.textContent = `🔥 ${finished.maxCombo}`;
-  el.resultCandies.textContent = `🍬 +${finished.earnedCandies}`;
+  el.resultCandies.innerHTML = `${HACHI_IMG} +${finished.earnedCandies}`;
 
   if (finished.mistakeMap.size > 0) {
     el.resultReviewBox.style.display = 'block';
@@ -702,7 +708,7 @@ function renderPlayground(customSpeech = null) {
     const feeds = progress.petLevels[pet.dan] || 0;
     const lv = getPetLevelInfo(feeds);
     const hatEmoji = getEquippedEmoji(pet.dan);
-    const speech = customSpeech || `${pet.petName}: 사탕 간식 줄래? 아니면 쓰다듬어 줘!`;
+    const speech = customSpeech || `${pet.petName}: 하치와레 간식 줄래? 아니면 쓰다듬어 줘!`;
 
     el.playgroundStage.innerHTML = `
       <div class="pg-hero">
@@ -723,7 +729,7 @@ function renderPlayground(customSpeech = null) {
 
       <div class="pg-actions">
         <button id="btn-pg-pet" class="btn-chunky secondary" type="button">✋ 쓰다듬기 (무료)</button>
-        <button id="btn-pg-feed" class="btn-chunky green" type="button">🍰 간식 주기 (🍬 5)</button>
+        <button id="btn-pg-feed" class="btn-chunky green" type="button">🍰 간식 주기 (${HACHI_IMG} 5)</button>
       </div>
 
       <div id="accessory-shelf" class="accessory-shelf"></div>
@@ -739,7 +745,7 @@ function renderPlayground(customSpeech = null) {
     document.getElementById('btn-pg-feed').addEventListener('click', () => {
       if (progress.candies < 5) {
         playWrong(progress.settings.sfx);
-        renderPlayground('사탕이 부족해! 구구단 놀이로 사탕 🍬을 모아보자!');
+        renderPlayground(`하치와레가 부족해! 구구단 놀이로 하치와레 ${HACHI_IMG}를 모아보자!`);
         return;
       }
       const prevLv = getPetLevelInfo(progress.petLevels[pet.dan] || 0).level;
@@ -754,8 +760,8 @@ function renderPlayground(customSpeech = null) {
         renderPlayground(`축하해! ${pet.petName}가 ${getPetLevelInfo(progress.petLevels[pet.dan]).label}로 자랐어! 🎉`);
       } else {
         playHeart(progress.settings.sfx);
-        spawnConfetti(['🍰', '🍬', '💕']);
-        renderPlayground(`${pet.petName}: 냠냠! 달콤한 사탕 최고야! 🍬`);
+        spawnConfetti(['🍰', 'HACHI', '💕']);
+        renderPlayground(`${pet.petName}: 냠냠! 귀여운 하치와레 최고야! ${HACHI_IMG}`);
       }
     });
 
@@ -772,7 +778,7 @@ function renderPlayground(customSpeech = null) {
       } else if (owned) {
         btn.textContent = `${acc.emoji} ${acc.name}${isActive ? ' ✓' : ''}`;
       } else {
-        btn.textContent = `${acc.emoji} 🍬${acc.cost}`;
+        btn.innerHTML = `${acc.emoji} ${HACHI_IMG}${acc.cost}`;
       }
 
       btn.addEventListener('click', () => {
@@ -788,7 +794,7 @@ function renderPlayground(customSpeech = null) {
         } else {
           if (progress.candies < acc.cost) {
             playWrong(progress.settings.sfx);
-            renderPlayground(`${acc.emoji} ${acc.name}는 사탕 ${acc.cost}개가 필요해!`);
+            renderPlayground(`${acc.emoji} ${acc.name}는 하치와레 ${acc.cost}개가 필요해!`);
             return;
           }
           progress.candies -= acc.cost;
@@ -956,11 +962,11 @@ el.btnChestTap.addEventListener('click', () => {
     progress.candies += chestState.bonus;
     saveProgress(progress);
     playFanfare(progress.settings.sfx);
-    spawnConfetti(['🍬', '💎', '🎉', '⭐']);
+    spawnConfetti(['HACHI', '💎', '🎉', '⭐']);
     el.btnChestTap.textContent = '🎊';
     el.btnChestTap.classList.add('opened');
-    el.chestMsg.textContent = `와! 보너스 사탕 🍬 +${chestState.bonus}개 발견!`;
-    el.resultCandies.textContent = `🍬 +${chestState.baseEarned + chestState.bonus}`;
+    el.chestMsg.innerHTML = `와! 보너스 하치와레 ${HACHI_IMG} +${chestState.bonus}개 발견!`;
+    el.resultCandies.innerHTML = `${HACHI_IMG} +${chestState.baseEarned + chestState.bonus}`;
   }
 });
 
@@ -1124,7 +1130,7 @@ function showSongBlankChoices() {
         progress.candies += 2;
         saveProgress(progress);
         playCorrect(2, progress.settings.sfx);
-        spawnConfetti(['🎵', '🍬', '⭐', '✨']);
+        spawnConfetti(['🎵', 'HACHI', '⭐', '✨']);
 
         const parts = getGugudanChantParts(songState.dan, b);
         el.songEquation.textContent = `${songState.dan} × ${b} = ${ans}`;
@@ -1133,7 +1139,7 @@ function showSongBlankChoices() {
         el.songWords[2].classList.add('active');
         el.songChoices.style.display = 'none';
         el.songCandies.textContent = String(progress.candies);
-        el.songStatusMsg.textContent = `정답! ${getGugudanChant(songState.dan, b)}! (+🍬2)`;
+        el.songStatusMsg.innerHTML = `정답! ${getGugudanChant(songState.dan, b)}! (+${HACHI_IMG}2)`;
         if (progress.settings.voice) {
           speakKorean(parts[2], true);
         }
@@ -1163,9 +1169,9 @@ function finishSongLoop() {
   progress.candies += 5;
   saveProgress(progress);
   playFanfare(progress.settings.sfx);
-  spawnConfetti(['🎵', '🎶', '🍬', '🎉', '⭐']);
+  spawnConfetti(['🎵', '🎶', 'HACHI', '🎉', '⭐']);
   el.songCandies.textContent = String(progress.candies);
-  el.songStatusMsg.textContent = `🎉 ${songState.dan}단 완창 보너스 +🍬5! 한 번 더 불러볼까?`;
+  el.songStatusMsg.innerHTML = `🎉 ${songState.dan}단 완창 보너스 +${HACHI_IMG}5! 한 번 더 불러볼까?`;
   songState.verseIndex = 0;
   songState.beatIndex = 0;
   el.btnSongPlay.textContent = '▶️ 다시 부르기!';
@@ -1375,10 +1381,10 @@ function renderMagicUI() {
               progress.candies += 3;
               saveProgress(progress);
               playCorrect(3, progress.settings.sfx);
-              spawnConfetti(['🖐️', '✨', '🍬', '⭐']);
+              spawnConfetti(['🖐️', '✨', 'HACHI', '⭐']);
               el.magicCandies.textContent = String(progress.candies);
               el.magicEq.textContent = `9 × ${n} = ${ans}`;
-              el.magicSpeech.textContent = `정답! ${leftCnt}십 ${rightCnt}, ${ans}! (+🍬3)`;
+              el.magicSpeech.innerHTML = `정답! ${leftCnt}십 ${rightCnt}, ${ans}! (+${HACHI_IMG}3)`;
               setTimeout(() => {
                 if (views.magic.classList.contains('active') && magicState.mode === 'quiz') {
                   nextMagicQuiz();
