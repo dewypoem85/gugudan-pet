@@ -194,7 +194,7 @@ function syncCandyDisplays() {
 
 function persistProgress() {
   progress.candies = Math.max(0, Number(progress.candies) || 0);
-  persistProgress();
+  saveProgress(progress);
   syncCandyDisplays();
 }
 
