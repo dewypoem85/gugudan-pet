@@ -36,7 +36,7 @@ let session = null;
 let chestState = { taps: 0, opened: false, baseEarned: 0, bonus: 0 };
 
 const songState = {
-  dan: 2,
+  dan: 1,
   mode: 'sing', // 'sing' | 'blank'
   tempo: 'normal', // 'slow' | 'normal' | 'fast'
   playing: false,
@@ -1491,7 +1491,7 @@ document.getElementById('btn-guide-song-start').addEventListener('click', () => 
   unlockAudio();
   playTap(progress.settings.sfx);
   closeGuide();
-  songState.dan = 2;
+  songState.dan = 1;
   songState.mode = 'sing';
   songState.verseIndex = 0;
   songState.beatIndex = 0;
