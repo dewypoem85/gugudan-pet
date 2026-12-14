@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <!-- Cute yellow chick / duckling tuft (Pichanz) -->
+  <path d="M56 24 Q60 10 66 24 Q72 16 70 28" fill="none" stroke="#D97706" stroke-width="4" stroke-linecap="round" />
+  <!-- Round yellow body/head -->
+  <ellipse cx="60" cy="66" rx="42" ry="38" fill="#FDE047" stroke="#2C3E50" stroke-width="4" />
+  <!-- Big sparkly eyes -->
+  <circle cx="44" cy="61" r="6" fill="#2C3E50" />
+  <circle cx="76" cy="61" r="6" fill="#2C3E50" />
+  <circle cx="42" cy="59" r="2.2" fill="#FFFFFF" />
+  <circle cx="74" cy="59" r="2.2" fill="#FFFFFF" />
+  <!-- Cheeks -->
+  <ellipse cx="31" cy="71" rx="6.5" ry="3.8" fill="#FB923C" opacity="0.65" />
+  <ellipse cx="89" cy="71" rx="6.5" ry="3.8" fill="#FB923C" opacity="0.65" />
+  <!-- Cute orange beak -->
+  <polygon points="53,70 67,70 60,79" fill="#FB923C" stroke="#2C3E50" stroke-width="2.5" stroke-linejoin="round" />
+</svg>

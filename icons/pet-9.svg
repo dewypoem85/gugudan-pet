@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <!-- Mint bear/cat ears (Mint) -->
+  <circle cx="30" cy="34" r="13" fill="#5EEAD4" stroke="#2C3E50" stroke-width="4" />
+  <circle cx="90" cy="34" r="13" fill="#5EEAD4" stroke="#2C3E50" stroke-width="4" />
+  <circle cx="30" cy="34" r="6" fill="#CCFBF1" />
+  <circle cx="90" cy="34" r="6" fill="#CCFBF1" />
+  <!-- Mint head -->
+  <ellipse cx="60" cy="65" rx="43" ry="38" fill="#5EEAD4" stroke="#2C3E50" stroke-width="4" />
+  <!-- Cream muzzle -->
+  <ellipse cx="60" cy="76" rx="18" ry="13" fill="#F0FDFA" />
+  <!-- Star hairclip -->
+  <polygon points="82,36 85,43 92,43 86,47 88,54 82,50 76,54 78,47 72,43 79,43" fill="#FACC15" stroke="#2C3E50" stroke-width="2" />
+  <!-- Eyes & smile -->
+  <circle cx="43" cy="61" r="5" fill="#2C3E50" />
+  <circle cx="77" cy="61" r="5" fill="#2C3E50" />
+  <circle cx="41.5" cy="59" r="1.8" fill="#FFFFFF" />
+  <circle cx="75.5" cy="59" r="1.8" fill="#FFFFFF" />
+  <ellipse cx="60" cy="72" rx="3" ry="2" fill="#2C3E50" />
+  <path d="M53 78 Q60 83 67 78" fill="none" stroke="#2C3E50" stroke-width="2.8" stroke-linecap="round" />
+</svg>

@@ -335,9 +335,19 @@ button:active {
 }
 
 .island-pet {
-  font-size: 2.3rem;
-  line-height: 1;
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.08));
+}
+
+.pet-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .island-dan {
@@ -1020,12 +1030,43 @@ button:active {
 }
 
 .pet-card-emoji {
-  font-size: 2.8rem;
-  line-height: 1.1;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
 }
 
 .pet-card.locked .pet-card-emoji {
   filter: grayscale(1) brightness(0.35);
+}
+
+.result-pet-emoji {
+  width: 78px;
+  height: 78px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: petBounce 1.8s ease-in-out infinite;
+}
+
+#play-pet-emoji, #song-pet-emoji {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#pg-avatar .pg-pet-wrap {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* CONFETTI LAYER */

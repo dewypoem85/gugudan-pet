@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <!-- Pink hood ears (My Melody) -->
+  <ellipse cx="40" cy="28" rx="11" ry="22" transform="rotate(-10 40 28)" fill="#FF85B3" stroke="#2C3E50" stroke-width="3.8" />
+  <ellipse cx="82" cy="30" rx="11" ry="21" transform="rotate(18 82 30)" fill="#FF85B3" stroke="#2C3E50" stroke-width="3.8" />
+  <!-- Pink hood -->
+  <ellipse cx="60" cy="68" rx="43" ry="37" fill="#FF85B3" stroke="#2C3E50" stroke-width="3.8" />
+  <!-- White face -->
+  <ellipse cx="60" cy="72" rx="31" ry="26" fill="#FFFFFF" stroke="#2C3E50" stroke-width="2.5" />
+  <!-- Flower/ribbon on hood -->
+  <circle cx="84" cy="48" r="7.5" fill="#FFF0F5" stroke="#2C3E50" stroke-width="2.5" />
+  <circle cx="84" cy="48" r="3" fill="#FFC93C" />
+  <!-- Eyes & yellow nose -->
+  <ellipse cx="47" cy="70" rx="4" ry="5.5" fill="#2C3E50" />
+  <ellipse cx="73" cy="70" rx="4" ry="5.5" fill="#2C3E50" />
+  <ellipse cx="60" cy="77" rx="3.5" ry="2.5" fill="#FFC93C" />
+  <path d="M55 83 Q60 87 65 83" fill="none" stroke="#2C3E50" stroke-width="2.5" stroke-linecap="round" />
+</svg>

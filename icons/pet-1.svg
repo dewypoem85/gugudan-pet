@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <!-- Round bear/hamster-like Chiikawa ears -->
+  <circle cx="30" cy="34" r="14" fill="#FFFFFF" stroke="#2C3E50" stroke-width="4" />
+  <circle cx="90" cy="34" r="14" fill="#FFFFFF" stroke="#2C3E50" stroke-width="4" />
+  <circle cx="30" cy="34" r="7" fill="#FFD1DC" />
+  <circle cx="90" cy="34" r="7" fill="#FFD1DC" />
+  <!-- Head -->
+  <ellipse cx="60" cy="64" rx="44" ry="40" fill="#FFFFFF" stroke="#2C3E50" stroke-width="4" />
+  <!-- Eyes & highlights -->
+  <circle cx="43" cy="61" r="5.5" fill="#2C3E50" />
+  <circle cx="77" cy="61" r="5.5" fill="#2C3E50" />
+  <circle cx="41.5" cy="59" r="2" fill="#FFFFFF" />
+  <circle cx="75.5" cy="59" r="2" fill="#FFFFFF" />
+  <!-- Eyebrows -->
+  <path d="M36 51 Q43 47 49 51" fill="none" stroke="#2C3E50" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M71 51 Q77 47 84 51" fill="none" stroke="#2C3E50" stroke-width="2.5" stroke-linecap="round" />
+  <!-- Cheeks -->
+  <ellipse cx="30" cy="70" rx="7" ry="4" fill="#FF9EB5" opacity="0.85" />
+  <ellipse cx="90" cy="70" rx="7" ry="4" fill="#FF9EB5" opacity="0.85" />
+  <!-- Cute mouth -->
+  <path d="M52 72 Q56 77 60 72 Q64 77 68 72" fill="none" stroke="#2C3E50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

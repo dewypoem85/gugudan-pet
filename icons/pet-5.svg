@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <!-- Tall rabbit ears (Usagi) -->
+  <ellipse cx="43" cy="27" rx="10" ry="22" fill="#FFF2A6" stroke="#2C3E50" stroke-width="4" />
+  <ellipse cx="77" cy="27" rx="10" ry="22" fill="#FFF2A6" stroke="#2C3E50" stroke-width="4" />
+  <ellipse cx="43" cy="28" rx="4.5" ry="13" fill="#FFB6C1" />
+  <ellipse cx="77" cy="28" rx="4.5" ry="13" fill="#FFB6C1" />
+  <!-- Head -->
+  <ellipse cx="60" cy="70" rx="42" ry="36" fill="#FFF2A6" stroke="#2C3E50" stroke-width="4" />
+  <!-- Eyes -->
+  <circle cx="44" cy="67" r="5" fill="#2C3E50" />
+  <circle cx="76" cy="67" r="5" fill="#2C3E50" />
+  <circle cx="42.5" cy="65" r="1.8" fill="#FFFFFF" />
+  <circle cx="74.5" cy="65" r="1.8" fill="#FFFFFF" />
+  <!-- Cheeks -->
+  <ellipse cx="32" cy="76" rx="7" ry="4" fill="#FF9EB5" opacity="0.85" />
+  <ellipse cx="88" cy="76" rx="7" ry="4" fill="#FF9EB5" opacity="0.85" />
+  <!-- Playful Yaha mouth -->
+  <path d="M52 77 Q56 82 60 77 Q64 82 68 77" fill="none" stroke="#2C3E50" stroke-width="3" stroke-linecap="round" />
+</svg>

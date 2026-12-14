@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <!-- Kitty ears -->
+  <path d="M24 48 L22 18 L48 34 Z" fill="#FFFFFF" stroke="#2C3E50" stroke-width="4" stroke-linejoin="round" />
+  <path d="M96 48 L98 18 L72 34 Z" fill="#FFFFFF" stroke="#2C3E50" stroke-width="4" stroke-linejoin="round" />
+  <!-- Head -->
+  <ellipse cx="60" cy="66" rx="43" ry="36" fill="#FFFFFF" stroke="#2C3E50" stroke-width="4" />
+  <!-- Red signature ribbon -->
+  <circle cx="83" cy="36" r="8" fill="#EF4444" stroke="#2C3E50" stroke-width="3" />
+  <circle cx="95" cy="44" r="7" fill="#EF4444" stroke="#2C3E50" stroke-width="3" />
+  <circle cx="89" cy="40" r="4" fill="#FCA5A5" stroke="#2C3E50" stroke-width="2.5" />
+  <!-- Eyes & yellow nose -->
+  <ellipse cx="43" cy="66" rx="4.2" ry="5.5" fill="#2C3E50" />
+  <ellipse cx="77" cy="66" rx="4.2" ry="5.5" fill="#2C3E50" />
+  <ellipse cx="60" cy="74" rx="4" ry="2.8" fill="#FACC15" stroke="#2C3E50" stroke-width="2" />
+  <!-- Whiskers -->
+  <path d="M14 62 L28 64 M12 72 L28 72 M92 64 L106 62 M92 72 L108 72" stroke="#2C3E50" stroke-width="3" stroke-linecap="round" />
+</svg>

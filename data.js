@@ -1,93 +1,102 @@
 export const TABLES = [
   {
     dan: 1,
-    petName: '아롱이',
-    petEmoji: '🐿️',
-    islandName: '도토리 정원',
-    hintEmoji: '🌰',
-    color: '#E6FFFA',
-    accent: '#0D9488',
-    cheer: '아롱아롱! 1단은 그대로 나와서 정말 쉽지!'
+    petName: '치이카와',
+    petEmoji: '🐻',
+    petIcon: './icons/pet-1.svg',
+    islandName: '치이카와 숲',
+    hintEmoji: '🍓',
+    color: '#FFF5F7',
+    accent: '#F472B6',
+    cheer: '치이카와! 1단은 그대로 나와서 정말 쉽지!'
   },
   {
     dan: 2,
-    petName: '깡총이',
-    petEmoji: '🐰',
-    islandName: '당근 초원',
-    hintEmoji: '🥕',
-    color: '#FFE7D6',
-    accent: '#FF7A3D',
-    cheer: '깡총깡총! 이 단은 식은 죽 먹기지!'
-  },
-  {
-    dan: 5,
-    petName: '삐약이',
-    petEmoji: '🐥',
-    islandName: '해바라기 언덕',
-    hintEmoji: '🌻',
-    color: '#FFF4C2',
-    accent: '#F59E0B',
-    cheer: '삐약삐약! 다섯씩 세면 정말 빨라!'
+    petName: '하치와레',
+    petEmoji: '🐱',
+    petIcon: './icons/hachiware.svg',
+    islandName: '하치와레 언덕',
+    hintEmoji: '💙',
+    color: '#E6F4FF',
+    accent: '#3B82F6',
+    cheer: '하치와레! 2단도 함께라면 거뜬해!'
   },
   {
     dan: 3,
-    petName: '야옹이',
-    petEmoji: '🐱',
-    islandName: '무지개 마을',
-    hintEmoji: '🐟',
-    color: '#FCE4EC',
-    accent: '#EC4899',
-    cheer: '야옹~ 맛있는 생선 고마워!'
+    petName: '카니',
+    petEmoji: '🦀',
+    petIcon: './icons/pet-3.svg',
+    islandName: '카니 꽃밭',
+    hintEmoji: '🦀',
+    color: '#FFE4E6',
+    accent: '#F43F5E',
+    cheer: '카니! 3단도 예쁘게 맞혔구나!'
   },
   {
     dan: 4,
-    petName: '멍뭉이',
+    petName: '시나모롤',
     petEmoji: '🐶',
-    islandName: '구름 숲',
-    hintEmoji: '🦴',
+    petIcon: './icons/pet-4.svg',
+    islandName: '시나모롤 구름섬',
+    hintEmoji: '☁️',
     color: '#E0F2FE',
-    accent: '#0284C7',
-    cheer: '멍멍! 너 정말 구구단 천재구나!'
+    accent: '#0EA5E9',
+    cheer: '폭신폭신 시나모롤처럼 4단도 가뿐해!'
+  },
+  {
+    dan: 5,
+    petName: '우사기',
+    petEmoji: '🐰',
+    petIcon: './icons/pet-5.svg',
+    islandName: '우사기 초원',
+    hintEmoji: '🍮',
+    color: '#FEF9C3',
+    accent: '#EAB308',
+    cheer: '야하~! 우사기처럼 5단 점프 최고야!'
   },
   {
     dan: 6,
-    petName: '포동이',
-    petEmoji: '🐼',
-    islandName: '대나무 계곡',
-    hintEmoji: '🎋',
-    color: '#DCFCE7',
-    accent: '#16A34A',
-    cheer: '대나무처럼 쑥쑥 실력이 자라네!'
+    petName: '마이멜로디',
+    petEmoji: '🎀',
+    petIcon: './icons/pet-6.svg',
+    islandName: '마이멜로디 마을',
+    hintEmoji: '🎀',
+    color: '#FCE7F3',
+    accent: '#EC4899',
+    cheer: '마이멜로디가 6단 성공을 축하해 줘!'
   },
   {
     dan: 7,
-    petName: '별이',
-    petEmoji: '🦊',
-    islandName: '반짝 별빛산',
-    hintEmoji: '⭐',
-    color: '#EDE9FE',
-    accent: '#7C3AED',
-    cheer: '별빛처럼 반짝이는 정답이야!'
+    petName: '헬로키티',
+    petEmoji: '🍎',
+    petIcon: './icons/pet-7.svg',
+    islandName: '헬로키티 하우스',
+    hintEmoji: '🍎',
+    color: '#FEE2E2',
+    accent: '#EF4444',
+    cheer: '헬로키티의 사과 리본! 7단도 멋져!'
   },
   {
     dan: 8,
-    petName: '크앙이',
-    petEmoji: '🦖',
-    islandName: '보물 화산섬',
-    hintEmoji: '🍓',
-    color: '#FEE2E2',
-    accent: '#DC2626',
-    cheer: '크앙! 8단 공룡 친구가 되었어!'
+    petName: '피짱즈',
+    petEmoji: '🐥',
+    petIcon: './icons/pet-8.svg',
+    islandName: '피짱즈 호수',
+    hintEmoji: '🐣',
+    color: '#FEF3C7',
+    accent: '#D97706',
+    cheer: '삐약삐약 피짱즈와 8단도 클리어!'
   },
   {
     dan: 9,
-    petName: '불꽃이',
-    petEmoji: '🐉',
-    islandName: '구름 성',
-    hintEmoji: '🔥',
-    color: '#FEF3C7',
-    accent: '#D97706',
-    cheer: '대단해! 구구단 마스터 용이 깨어났어!'
+    petName: '민트',
+    petEmoji: '🌿',
+    petIcon: './icons/pet-9.svg',
+    islandName: '민트 별빛성',
+    hintEmoji: '🌿',
+    color: '#CCFBF1',
+    accent: '#14B8A6',
+    cheer: '상쾌한 민트! 9단까지 모두 정복했어!'
   }
 ];
 

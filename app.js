@@ -188,6 +188,10 @@ function getEquippedEmoji(dan) {
   return ACCESSORY_MAP[accId]?.emoji || '';
 }
 
+function renderPetImg(info) {
+  return `<img src="${info.petIcon}" class="pet-img" alt="${info.petName}" />`;
+}
+
 function renderHome() {
   const totalStars = Object.values(progress.starsByDan).reduce((a, b) => a + (Number(b) || 0), 0);
   el.totalStars.textContent = String(totalStars);
@@ -215,7 +219,7 @@ function renderHome() {
 
     card.innerHTML = `
       ${rescued ? '<span class="rescued-pill">구출 완료</span>' : ''}
-      <div class="island-pet">${t.petEmoji}</div>
+      <div class="island-pet">${renderPetImg(t)}</div>
       <div class="island-dan">${t.dan}단</div>
       <div class="island-name">${t.islandName} · ${t.petName}</div>
       <div class="island-stars" aria-label="별 ${stars}개">${starsHtml}</div>
@@ -469,7 +473,7 @@ function renderCurrentQuestion() {
 
   updateComboDisplay();
 
-  el.playPetEmoji.textContent = info.petEmoji;
+  el.playPetEmoji.innerHTML = renderPetImg(info);
   el.playPetHat.textContent = getEquippedEmoji(q.dan);
   el.playEquation.textContent = `${q.dan} × ${q.b} = ?`;
 
@@ -648,7 +652,7 @@ function finishSession() {
   el.chestMsg.textContent = '보물상자를 3번 톡톡 눌러 열어봐! (0/3)';
 
   el.resultNewBadge.style.display = isNewPet ? 'inline-block' : 'none';
-  el.resultPetEmoji.textContent = finished.dan ? info.petEmoji : '🏆';
+  el.resultPetEmoji.innerHTML = finished.dan ? renderPetImg(info) : '<span style="font-size:4rem;">🏆</span>';
   el.resultStars.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
 
   if (finished.mode === 'jump') {
@@ -735,7 +739,7 @@ function renderPlayground(customSpeech = null) {
       <div class="pg-hero">
         <div id="pg-avatar" class="pg-avatar" style="background: ${pet.color};">
           <span class="pet-hat">${hatEmoji}</span>
-          <span>${pet.petEmoji}</span>
+          <span class="pg-pet-wrap">${renderPetImg(pet)}</span>
         </div>
         <div style="flex: 1;">
           <div style="font-size: 1.15rem;">
@@ -843,7 +847,10 @@ function renderPlayground(customSpeech = null) {
     if (unlocked) card.style.background = t.color;
 
     card.innerHTML = `
-      <div class="pet-card-emoji">${hatEmoji}${t.petEmoji}</div>
+      <div class="pet-card-emoji">
+        ${hatEmoji ? `<span class="pet-hat" style="top:-8px;">${hatEmoji}</span>` : ''}
+        ${renderPetImg(t)}
+      </div>
       <div style="font-size:1.1rem; margin-top:4px;">${unlocked ? t.petName : '???'}</div>
       <div style="font-size:0.8rem; color: var(--text-sub); margin-top:2px;">
         ${unlocked ? `${t.dan}단 · ${getPetLevelInfo(progress.petLevels[t.dan] || 0).label}` : `${t.dan}단 펫 구출로 만나기`}
@@ -1071,7 +1078,7 @@ function renderSongUI() {
   });
 
   const info = TABLE_MAP[songState.dan] || TABLES[0];
-  el.songPetEmoji.textContent = info.petEmoji;
+  el.songPetEmoji.innerHTML = renderPetImg(info);
   el.songPetHat.textContent = getEquippedEmoji(songState.dan);
 
   const b = songState.verseIndex + 1;
