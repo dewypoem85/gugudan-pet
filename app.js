@@ -155,7 +155,7 @@ const el = {
 };
 
 let currentView = 'home';
-const bgmAudio = typeof Audio !== 'undefined' ? new Audio('./songs/bgm.mp3') : null;
+const bgmAudio = typeof Audio !== 'undefined' ? new Audio('./songs/bgm.mp3?v=18') : null;
 let bgmUnlocked = false;
 
 if (bgmAudio) {
@@ -1345,8 +1345,8 @@ function startSong() {
   lastSongBeatKey = '';
 
   if (songState.mode === 'sing' && songAudio) {
-    const targetSrc = `./songs/dan${songState.dan}.mp3`;
-    if (!songAudio.src.endsWith(`songs/dan${songState.dan}.mp3`)) {
+    const targetSrc = `./songs/dan${songState.dan}.mp3?v=18`;
+    if (!songAudio.src.endsWith(`songs/dan${songState.dan}.mp3?v=18`)) {
       songAudio.src = targetSrc;
     }
     songAudio.playbackRate = TEMPO_RATE[songState.tempo];
