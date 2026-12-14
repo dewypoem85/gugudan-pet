@@ -1029,6 +1029,20 @@ document.addEventListener('keydown', (e) => {
 
 // ==================== SONG KARAOKE ====================
 const TEMPO_MS = { slow: 920, normal: 720, fast: 540 };
+const TEMPO_RATE = { slow: 0.84, normal: 1.0, fast: 1.22 };
+const SONG_VERSE_SEC = 2.6;
+const SONG_BEAT_SEC = 0.65;
+const songAudio = typeof Audio !== 'undefined' ? new Audio() : null;
+let lastSongBeatKey = '';
+
+if (songAudio) {
+  songAudio.preload = 'auto';
+  songAudio.addEventListener('ended', () => {
+    if (songState.playing && songState.mode === 'sing') {
+      finishSongLoop();
+    }
+  });
+}
 
 function renderSongUI() {
   el.songCandies.textContent = String(progress.candies);
@@ -1224,10 +1238,49 @@ function stepSongBeat() {
   }
 }
 
+function syncSongAudioUi() {
+  if (!songAudio || !songState.playing || songState.mode !== 'sing') return;
+  const t = songAudio.currentTime || 0;
+  const v = Math.min(8, Math.floor(t / SONG_VERSE_SEC));
+  const bi = Math.min(3, Math.floor((t % SONG_VERSE_SEC) / SONG_BEAT_SEC));
+  const key = `${v}_${bi}`;
+  if (key !== lastSongBeatKey) {
+    lastSongBeatKey = key;
+    songState.verseIndex = v;
+    songState.beatIndex = bi;
+    el.songPetAvatar.classList.remove('beat-pop');
+    void el.songPetAvatar.offsetWidth;
+    el.songPetAvatar.classList.add('beat-pop');
+    renderSongUI();
+    el.songStatusMsg.textContent = `🎤 신나게 따라 불러봐! (${v + 1} / 9)`;
+  }
+}
+
 function startSong() {
   if (songState.timerId) clearInterval(songState.timerId);
   songState.playing = true;
   songState.pausedForBlank = false;
+  lastSongBeatKey = '';
+
+  if (songState.mode === 'sing' && songAudio) {
+    const targetSrc = `./songs/dan${songState.dan}.mp3`;
+    if (!songAudio.src.endsWith(`songs/dan${songState.dan}.mp3`)) {
+      songAudio.src = targetSrc;
+    }
+    songAudio.playbackRate = TEMPO_RATE[songState.tempo];
+    songAudio.muted = !progress.settings.sfx && !progress.settings.voice;
+    try {
+      songAudio.currentTime = songState.verseIndex * SONG_VERSE_SEC;
+    } catch {
+      // Ignore seek before metadata ready
+    }
+    songAudio.play().catch(() => {});
+    renderSongUI();
+    el.songStatusMsg.textContent = `🎤 신나게 따라 불러봐! (${songState.verseIndex + 1} / 9)`;
+    songState.timerId = setInterval(syncSongAudioUi, 80);
+    return;
+  }
+
   stepSongBeat();
   if (songState.playing) {
     songState.timerId = setInterval(stepSongBeat, TEMPO_MS[songState.tempo]);
@@ -1238,6 +1291,13 @@ function stopSong(updateUi = true) {
   if (songState.timerId) {
     clearInterval(songState.timerId);
     songState.timerId = null;
+  }
+  if (songAudio && !songAudio.paused) {
+    try {
+      songAudio.pause();
+    } catch {
+      // ignore
+    }
   }
   songState.playing = false;
   songState.pausedForBlank = false;
@@ -1436,8 +1496,12 @@ document.querySelectorAll('.tempo-btn').forEach((btn) => {
     playTap(progress.settings.sfx);
     songState.tempo = btn.dataset.tempo;
     if (songState.playing) {
-      clearInterval(songState.timerId);
-      songState.timerId = setInterval(stepSongBeat, TEMPO_MS[songState.tempo]);
+      if (songState.mode === 'sing' && songAudio) {
+        songAudio.playbackRate = TEMPO_RATE[songState.tempo];
+      } else {
+        clearInterval(songState.timerId);
+        songState.timerId = setInterval(stepSongBeat, TEMPO_MS[songState.tempo]);
+      }
     }
     renderSongUI();
   });
