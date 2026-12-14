@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gugudan-pet-v1';
+const CACHE_NAME = 'gugudan-pet-v2';
 const ASSETS = [
   './',
   './index.html',

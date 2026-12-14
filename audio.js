@@ -85,6 +85,27 @@ export function playFanfare(enabled = true) {
   });
 }
 
+export function playChestTap(step = 1, enabled = true) {
+  if (!enabled) return;
+  const freqs = [440, 587.33, 783.99];
+  const freq = freqs[Math.min(Math.max(step - 1, 0), freqs.length - 1)];
+  playTone(freq, 0, 0.11, 'triangle', 0.15);
+}
+
+export function playFever(enabled = true) {
+  if (!enabled) return;
+  const notes = [587.33, 739.99, 880, 1174.66];
+  notes.forEach((n, idx) => {
+    playTone(n, idx * 0.06, 0.18, 'sine', 0.14);
+  });
+}
+
+export function playHeart(enabled = true) {
+  if (!enabled) return;
+  playTone(659.25, 0, 0.12, 'sine', 0.12);
+  playTone(880, 0.09, 0.18, 'sine', 0.13);
+}
+
 export function speakKorean(text, enabled = true) {
   if (!enabled) return;
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;

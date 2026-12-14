@@ -28,6 +28,7 @@
         </div>
         <div class="header-controls">
           <div class="star-badge" title="모은 별">⭐ <span id="total-stars">0</span></div>
+          <div class="candy-badge" title="모은 사탕">🍬 <span id="total-candies">10</span></div>
           <button id="btn-toggle-sfx" class="icon-pill-btn" type="button" aria-label="효과음 켜기/끄기">🔊</button>
           <button id="btn-toggle-voice" class="icon-pill-btn" type="button" aria-label="목소리 켜기/끄기">🗣️</button>
         </div>
@@ -36,19 +37,19 @@
       <div class="home-top-actions">
         <button id="btn-open-mix" class="btn-chunky purple" type="button">🎲 섞어 풀기</button>
         <button id="btn-open-collection" class="btn-chunky secondary" type="button">
-          📖 펫 도감 (<span id="pet-count">0</span>/8)
+          🏡 펫 놀이터 (<span id="pet-count">0</span>/8)
         </button>
       </div>
 
       <div class="mode-switch-card">
         <div class="mode-tabs" role="tablist" aria-label="놀이 방법 선택">
-          <button id="tab-practice" class="mode-tab" type="button" data-mode="practice">
-            <span>🌱 차근차근 연습</span>
-            <small>1부터 순서대로 + 그림 힌트</small>
+          <button id="tab-jump" class="mode-tab" type="button" data-mode="jump">
+            <span>🐸 점프 놀이</span>
+            <small>뛰어 세기로 원리 쏙쏙!</small>
           </button>
           <button id="tab-battle" class="mode-tab active" type="button" data-mode="battle">
-            <span>⚡ 모험 배틀</span>
-            <small>랜덤 문제 + 펫 구출!</small>
+            <span>⚡ 펫 구출</span>
+            <small>콤보 피버 + 펫 구출!</small>
           </button>
         </div>
       </div>
@@ -99,11 +100,16 @@
         <div id="play-progress-fill" class="progress-fill"></div>
       </div>
 
-      <div class="stage-card">
+      <div id="stage-card" class="stage-card">
         <div class="pet-row">
-          <div id="play-pet-avatar" class="pet-avatar">🐰</div>
+          <div id="play-pet-avatar" class="pet-avatar">
+            <span id="play-pet-hat" class="pet-hat" aria-hidden="true"></span>
+            <span id="play-pet-emoji">🐰</span>
+          </div>
           <div id="play-speech" class="speech-bubble">안녕! 같이 풀어보자!</div>
         </div>
+
+        <div id="play-jump-trail" class="jump-trail" aria-label="뛰어 세기 징검다리"></div>
 
         <div class="equation-box">
           <div id="play-equation" class="equation-text">2 × 3 = ?</div>
@@ -115,6 +121,7 @@
         </div>
 
         <div id="play-hint-box" class="hint-box" aria-live="polite">
+          <div id="play-addition-line" class="addition-line"></div>
           <div id="play-hint-groups" class="hint-groups"></div>
         </div>
       </div>
@@ -151,7 +158,12 @@
         <h2 id="result-title" style="margin: 0 0 4px;">2단 클리어!</h2>
         <p id="result-cheer" style="margin: 0; color: var(--text-sub);"></p>
 
-        <div class="stats-row">
+        <div id="chest-box" class="chest-box">
+          <button id="btn-chest-tap" class="chest-btn" type="button" aria-label="보물상자 열기">🎁</button>
+          <div id="chest-msg" class="chest-msg">보물상자를 3번 톡톡 눌러 열어봐! (0/3)</div>
+        </div>
+
+        <div class="stats-row stats-row-3">
           <div class="stat-box">
             <span>맞힌 문제</span>
             <strong id="result-score">9 / 9</strong>
@@ -159,6 +171,10 @@
           <div class="stat-box">
             <span>최고 콤보</span>
             <strong id="result-combo">🔥 9</strong>
+          </div>
+          <div class="stat-box">
+            <span>모은 사탕</span>
+            <strong id="result-candies">🍬 +18</strong>
           </div>
         </div>
       </div>
@@ -175,14 +191,20 @@
       </div>
     </section>
 
-    <!-- 5. COLLECTION VIEW -->
-    <section id="view-collection" class="view" aria-label="내 펫 도감">
+    <!-- 5. PET PLAYGROUND VIEW -->
+    <section id="view-collection" class="view" aria-label="내 펫 놀이터">
       <div class="sub-header">
         <button id="btn-collection-back" class="icon-pill-btn" type="button">⬅️ 뒤로</button>
-        <h2>📖 내 펫 도감</h2>
-        <span class="badge-pill"><span id="collection-count">0</span> / 8</span>
+        <h2>🏡 내 펫 놀이터</h2>
+        <div class="candy-badge">🍬 <span id="playground-candies">10</span></div>
       </div>
-      <p class="brand-sub" style="margin-bottom: 10px;">구출한 친구를 눌러 인사해 보자! (모험 배틀 클리어 시 구출)</p>
+
+      <div id="playground-stage" class="playground-stage"></div>
+
+      <p class="section-label" style="margin-bottom: 8px;">
+        <span>🐾 친구들 (<span id="collection-count">0</span> / 8)</span>
+        <span style="font-size: 0.78rem;">구출한 친구를 눌러 놀아줘!</span>
+      </p>
       <div id="collection-grid" class="collection-grid"></div>
     </section>
   </div>

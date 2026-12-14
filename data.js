@@ -83,6 +83,43 @@ export const TABLES = [
 
 export const TABLE_MAP = Object.fromEntries(TABLES.map((t) => [t.dan, t]));
 
+export const ACCESSORIES = [
+  { id: 'none', name: '기본', emoji: '', cost: 0 },
+  { id: 'ribbon', name: '리본', emoji: '🎀', cost: 10 },
+  { id: 'crown', name: '왕관', emoji: '👑', cost: 15 },
+  { id: 'glasses', name: '선글라스', emoji: '🕶️', cost: 15 },
+  { id: 'hat', name: '마법모자', emoji: '🎩', cost: 20 }
+];
+
+export const ACCESSORY_MAP = Object.fromEntries(ACCESSORIES.map((a) => [a.id, a]));
+
+export function getRepeatedAdditionText(dan, b, showAnswer = false) {
+  const result = showAnswer ? dan * b : '?';
+  if (b === 1) {
+    return `${dan}개씩 1묶음 = ${result}`;
+  }
+  const parts = Array.from({ length: b }, () => String(dan));
+  return `${parts.join(' + ')} = ${result}`;
+}
+
+export function getLogicTip(dan, b) {
+  const ans = dan * b;
+  const tips = [`${dan}개씩 ${b}묶음은 모두 ${ans}개!`];
+  if (b > 1) {
+    tips.push(`${dan * (b - 1)}에 ${dan}을 한 번 더하면 ${ans}!`);
+  }
+  if (dan !== b) {
+    tips.push(`${dan} × ${b} 와 ${b} × ${dan} 은 똑같이 ${ans}!`);
+  }
+  return tips[Math.floor(Math.random() * tips.length)];
+}
+
+export function getPetLevelInfo(feedCount = 0) {
+  if (feedCount >= 5) return { level: 3, label: 'Lv.3 슈퍼 펫' };
+  if (feedCount >= 2) return { level: 2, label: 'Lv.2 꼬마' };
+  return { level: 1, label: 'Lv.1 아기' };
+}
+
 const SINO_DIGITS = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
 const HAS_BATCHIM = {
   1: true,  // 일
@@ -178,6 +215,10 @@ const DEFAULT_PROGRESS = {
   rescuedPets: [],
   totalStars: 0,
   mixBestScore: 0,
+  candies: 10,
+  petLevels: {},
+  ownedAccessories: ['none'],
+  equippedAccessory: {},
   settings: {
     inputMode: 'choice',
     sfx: true,
@@ -190,11 +231,18 @@ export function loadProgress() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(DEFAULT_PROGRESS);
     const parsed = JSON.parse(raw);
+    const owned = Array.isArray(parsed.ownedAccessories)
+      ? [...new Set(['none', ...parsed.ownedAccessories])]
+      : ['none'];
     return {
       starsByDan: { ...(parsed.starsByDan || {}) },
       rescuedPets: Array.isArray(parsed.rescuedPets) ? [...new Set(parsed.rescuedPets)] : [],
       totalStars: Number(parsed.totalStars) || 0,
       mixBestScore: Number(parsed.mixBestScore) || 0,
+      candies: typeof parsed.candies === 'number' && !Number.isNaN(parsed.candies) ? parsed.candies : 10,
+      petLevels: { ...(parsed.petLevels || {}) },
+      ownedAccessories: owned,
+      equippedAccessory: { ...(parsed.equippedAccessory || {}) },
       settings: {
         inputMode: parsed.settings?.inputMode === 'keypad' ? 'keypad' : 'choice',
         sfx: parsed.settings?.sfx !== false,
