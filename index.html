@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#FF8A4C" />
+  <title>구구단 펫 탐험대</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+
+    <!-- 1. HOME VIEW -->
+    <section id="view-home" class="view active" aria-label="홈 화면">
+      <header class="home-header">
+        <div>
+          <h1 class="brand-title">🐾 구구단 펫 탐험대</h1>
+          <p class="brand-sub">귀여운 동물 친구를 구출해 보자!</p>
+        </div>
+        <div class="header-controls">
+          <div class="star-badge" title="모은 별">⭐ <span id="total-stars">0</span></div>
+          <button id="btn-toggle-sfx" class="icon-pill-btn" type="button" aria-label="효과음 켜기/끄기">🔊</button>
+          <button id="btn-toggle-voice" class="icon-pill-btn" type="button" aria-label="목소리 켜기/끄기">🗣️</button>
+        </div>
+      </header>
+
+      <div class="home-top-actions">
+        <button id="btn-open-mix" class="btn-chunky purple" type="button">🎲 섞어 풀기</button>
+        <button id="btn-open-collection" class="btn-chunky secondary" type="button">
+          📖 펫 도감 (<span id="pet-count">0</span>/8)
+        </button>
+      </div>
+
+      <div class="mode-switch-card">
+        <div class="mode-tabs" role="tablist" aria-label="놀이 방법 선택">
+          <button id="tab-practice" class="mode-tab" type="button" data-mode="practice">
+            <span>🌱 차근차근 연습</span>
+            <small>1부터 순서대로 + 그림 힌트</small>
+          </button>
+          <button id="tab-battle" class="mode-tab active" type="button" data-mode="battle">
+            <span>⚡ 모험 배틀</span>
+            <small>랜덤 문제 + 펫 구출!</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="section-label">
+        <span>🏝️ 구구단 섬을 골라봐! (쉬운 순서)</span>
+      </div>
+      <div id="island-grid" class="island-grid"></div>
+    </section>
+
+    <!-- 2. MIX SETUP VIEW -->
+    <section id="view-mix" class="view" aria-label="섞어 풀기 설정">
+      <div class="sub-header">
+        <button id="btn-mix-back" class="icon-pill-btn" type="button">⬅️ 뒤로</button>
+        <h2>🎲 섞어 풀기 도전</h2>
+        <span class="badge-pill">최고 <span id="mix-best-label">0</span>점</span>
+      </div>
+
+      <div class="mix-card">
+        <p class="section-label"><span>빠른 선택</span></p>
+        <div class="mix-presets">
+          <button id="btn-preset-easy" class="btn-chunky cream" type="button">쉬운 단 (2·3·4·5)</button>
+          <button id="btn-preset-all" class="btn-chunky cream" type="button">전체 (2~9단)</button>
+        </div>
+
+        <p class="section-label"><span>도전할 단 고르기 (1개 이상)</span></p>
+        <div id="mix-dan-chips" class="dan-chips"></div>
+      </div>
+
+      <button id="btn-start-mix" class="btn-chunky green" type="button" style="width:100%; padding: 15px;">
+        🚀 10문제 도전 시작!
+      </button>
+    </section>
+
+    <!-- 3. PLAY VIEW -->
+    <section id="view-play" class="view" aria-label="게임 화면">
+      <div class="play-topbar">
+        <button id="btn-play-back" class="icon-pill-btn" type="button">🏠</button>
+        <div class="play-meta">
+          <span id="play-title-badge" class="badge-pill">2단 배틀</span>
+          <span id="play-progress-badge" class="badge-pill">1 / 9</span>
+          <span id="play-combo-badge" class="badge-pill combo">🔥 2콤보</span>
+        </div>
+        <button id="btn-toggle-input" class="icon-pill-btn" type="button" title="입력 방식 바꾸기">🔢 숫자판</button>
+      </div>
+
+      <div class="progress-track" aria-hidden="true">
+        <div id="play-progress-fill" class="progress-fill"></div>
+      </div>
+
+      <div class="stage-card">
+        <div class="pet-row">
+          <div id="play-pet-avatar" class="pet-avatar">🐰</div>
+          <div id="play-speech" class="speech-bubble">안녕! 같이 풀어보자!</div>
+        </div>
+
+        <div class="equation-box">
+          <div id="play-equation" class="equation-text">2 × 3 = ?</div>
+        </div>
+
+        <div class="equation-actions">
+          <button id="btn-speak-question" class="icon-pill-btn" type="button">🔊 읽어주기</button>
+          <button id="btn-toggle-hint" class="icon-pill-btn" type="button">👀 그림 힌트</button>
+        </div>
+
+        <div id="play-hint-box" class="hint-box" aria-live="polite">
+          <div id="play-hint-groups" class="hint-groups"></div>
+        </div>
+      </div>
+
+      <div id="input-area" class="input-area">
+        <div id="choices-container" class="choices-grid"></div>
+
+        <div id="keypad-container" class="keypad-wrap" style="display: none;">
+          <div id="keypad-display" class="keypad-display empty">정답을 눌러봐</div>
+          <div class="keypad-grid">
+            <button class="key-btn" type="button" data-key="1">1</button>
+            <button class="key-btn" type="button" data-key="2">2</button>
+            <button class="key-btn" type="button" data-key="3">3</button>
+            <button class="key-btn" type="button" data-key="4">4</button>
+            <button class="key-btn" type="button" data-key="5">5</button>
+            <button class="key-btn" type="button" data-key="6">6</button>
+            <button class="key-btn" type="button" data-key="7">7</button>
+            <button class="key-btn" type="button" data-key="8">8</button>
+            <button class="key-btn" type="button" data-key="9">9</button>
+            <button class="key-btn del" type="button" data-key="del">지우기</button>
+            <button class="key-btn" type="button" data-key="0">0</button>
+            <button class="key-btn ok" type="button" data-key="ok">확인</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. RESULT VIEW -->
+    <section id="view-result" class="view" aria-label="결과 화면">
+      <div class="result-card">
+        <div id="result-new-badge" class="new-pet-badge" style="display:none;">🎉 새 친구 구출 성공!</div>
+        <div id="result-pet-emoji" class="result-pet-emoji">🐰</div>
+        <div id="result-stars" class="result-stars">⭐⭐⭐</div>
+        <h2 id="result-title" style="margin: 0 0 4px;">2단 클리어!</h2>
+        <p id="result-cheer" style="margin: 0; color: var(--text-sub);"></p>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <span>맞힌 문제</span>
+            <strong id="result-score">9 / 9</strong>
+          </div>
+          <div class="stat-box">
+            <span>최고 콤보</span>
+            <strong id="result-combo">🔥 9</strong>
+          </div>
+        </div>
+      </div>
+
+      <div id="result-review-box" class="review-box" style="display: none;">
+        <div class="section-label" style="margin-bottom: 4px;"><span>📌 한 번 더 기억해 보자!</span></div>
+        <div id="result-review-list" class="review-list"></div>
+      </div>
+
+      <div class="result-actions">
+        <button id="btn-result-retry" class="btn-chunky" type="button">🔄 다시 하기</button>
+        <button id="btn-result-next" class="btn-chunky green" type="button">➡️ 다음 단 가기</button>
+        <button id="btn-result-home" class="btn-chunky cream" type="button">🏠 홈으로</button>
+      </div>
+    </section>
+
+    <!-- 5. COLLECTION VIEW -->
+    <section id="view-collection" class="view" aria-label="내 펫 도감">
+      <div class="sub-header">
+        <button id="btn-collection-back" class="icon-pill-btn" type="button">⬅️ 뒤로</button>
+        <h2>📖 내 펫 도감</h2>
+        <span class="badge-pill"><span id="collection-count">0</span> / 8</span>
+      </div>
+      <p class="brand-sub" style="margin-bottom: 10px;">구출한 친구를 눌러 인사해 보자! (모험 배틀 클리어 시 구출)</p>
+      <div id="collection-grid" class="collection-grid"></div>
+    </section>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
