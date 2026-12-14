@@ -5,6 +5,7 @@ import {
   ACCESSORY_MAP,
   getGugudanPromptSpeech,
   getGugudanChant,
+  getGugudanChantParts,
   getRepeatedAdditionText,
   getLogicTip,
   getPetLevelInfo,
@@ -21,6 +22,8 @@ import {
   playChestTap,
   playFever,
   playHeart,
+  playSongBeat,
+  playMagicSparkle,
   speakKorean
 } from './audio.js';
 
@@ -31,12 +34,33 @@ let selectedPlaygroundDan = null;
 let session = null;
 let chestState = { taps: 0, opened: false, baseEarned: 0, bonus: 0 };
 
+const songState = {
+  dan: 2,
+  mode: 'sing', // 'sing' | 'blank'
+  tempo: 'normal', // 'slow' | 'normal' | 'fast'
+  playing: false,
+  pausedForBlank: false,
+  verseIndex: 0, // 0..8 -> b = 1..9
+  beatIndex: 0,  // 0..3
+  timerId: null
+};
+
+const magicState = {
+  mode: 'free', // 'free' | 'quiz'
+  foldedFinger: 3, // 1..9
+  quizTarget: 3,
+  quizFolded: false,
+  quizLocked: false
+};
+
 const views = {
   home: document.getElementById('view-home'),
   mix: document.getElementById('view-mix'),
   play: document.getElementById('view-play'),
   result: document.getElementById('view-result'),
-  collection: document.getElementById('view-collection')
+  collection: document.getElementById('view-collection'),
+  song: document.getElementById('view-song'),
+  magic: document.getElementById('view-magic')
 };
 
 const el = {
@@ -90,10 +114,41 @@ const el = {
   playgroundCandies: document.getElementById('playground-candies'),
   playgroundStage: document.getElementById('playground-stage'),
   collectionCount: document.getElementById('collection-count'),
-  collectionGrid: document.getElementById('collection-grid')
+  collectionGrid: document.getElementById('collection-grid'),
+
+  songCandies: document.getElementById('song-candies'),
+  songDanChips: document.getElementById('song-dan-chips'),
+  songModeSing: document.getElementById('song-mode-sing'),
+  songModeBlank: document.getElementById('song-mode-blank'),
+  songPetAvatar: document.getElementById('song-pet-avatar'),
+  songPetHat: document.getElementById('song-pet-hat'),
+  songPetEmoji: document.getElementById('song-pet-emoji'),
+  songEquation: document.getElementById('song-equation'),
+  songWords: [
+    document.getElementById('song-word-0'),
+    document.getElementById('song-word-1'),
+    document.getElementById('song-word-2')
+  ],
+  songStatusMsg: document.getElementById('song-status-msg'),
+  songDots: document.getElementById('song-dots'),
+  songChoices: document.getElementById('song-choices'),
+  btnSongPlay: document.getElementById('btn-song-play'),
+
+  magicCandies: document.getElementById('magic-candies'),
+  btnMagicFree: document.getElementById('btn-magic-free'),
+  btnMagicQuiz: document.getElementById('btn-magic-quiz'),
+  magicSpeech: document.getElementById('magic-speech'),
+  leftHandFingers: document.getElementById('left-hand-fingers'),
+  rightHandFingers: document.getElementById('right-hand-fingers'),
+  magicEq: document.getElementById('magic-eq'),
+  magicBreakdown: document.getElementById('magic-breakdown'),
+  magicQuizChoices: document.getElementById('magic-quiz-choices')
 };
 
 function showView(name) {
+  if (name !== 'song') {
+    stopSong(false);
+  }
   Object.entries(views).forEach(([key, node]) => {
     node.classList.toggle('active', key === name);
   });
@@ -947,6 +1002,466 @@ document.addEventListener('keydown', (e) => {
   } else if (e.key === 'Enter' && session.keypadValue !== '') {
     handleAnswer(Number(session.keypadValue));
   }
+});
+
+// ==================== SONG KARAOKE ====================
+const TEMPO_MS = { slow: 820, normal: 620, fast: 460 };
+
+function renderSongUI() {
+  el.songCandies.textContent = String(progress.candies);
+  el.songModeSing.classList.toggle('active', songState.mode === 'sing');
+  el.songModeBlank.classList.toggle('active', songState.mode === 'blank');
+
+  document.querySelectorAll('.tempo-btn').forEach((btn) => {
+    btn.classList.toggle('active-pill', btn.dataset.tempo === songState.tempo);
+  });
+
+  el.songDanChips.innerHTML = '';
+  [2, 3, 4, 5, 6, 7, 8, 9].forEach((d) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `song-dan-chip ${songState.dan === d ? 'active' : ''}`;
+    btn.textContent = `${d}단`;
+    btn.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      stopSong(false);
+      songState.dan = d;
+      songState.verseIndex = 0;
+      songState.beatIndex = 0;
+      renderSongUI();
+    });
+    el.songDanChips.appendChild(btn);
+  });
+
+  const info = TABLE_MAP[songState.dan] || TABLES[0];
+  el.songPetEmoji.textContent = info.petEmoji;
+  el.songPetHat.textContent = getEquippedEmoji(songState.dan);
+
+  const b = songState.verseIndex + 1;
+  const ans = songState.dan * b;
+  const parts = getGugudanChantParts(songState.dan, b);
+  const hideAns =
+    songState.mode === 'blank' &&
+    (songState.pausedForBlank || (songState.playing && songState.beatIndex < 2));
+
+  el.songEquation.textContent = hideAns ? `${songState.dan} × ${b} = ?` : `${songState.dan} × ${b} = ${ans}`;
+  el.songWords[0].textContent = parts[0];
+  el.songWords[1].textContent = parts[1];
+  el.songWords[2].textContent = hideAns ? '[ ? ]' : parts[2];
+
+  el.songWords.forEach((w, idx) => {
+    w.classList.toggle('active', (songState.playing || songState.pausedForBlank) && idx === songState.beatIndex);
+    w.classList.toggle('blank', idx === 2 && hideAns);
+  });
+
+  el.songDots.innerHTML = '';
+  for (let i = 0; i < 9; i++) {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = `song-dot ${i === songState.verseIndex ? 'active' : i < songState.verseIndex ? 'done' : ''}`;
+    dot.textContent = String(i + 1);
+    dot.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      const wasPlaying = songState.playing;
+      stopSong(false);
+      songState.verseIndex = i;
+      songState.beatIndex = 0;
+      renderSongUI();
+      if (wasPlaying) startSong();
+    });
+    el.songDots.appendChild(dot);
+  }
+
+  el.btnSongPlay.textContent = songState.playing ? '⏸️ 잠시 멈춤' : '▶️ 노래 시작!';
+  if (!songState.pausedForBlank) {
+    el.songChoices.style.display = 'none';
+    el.songChoices.innerHTML = '';
+  }
+}
+
+function showSongBlankChoices() {
+  const b = songState.verseIndex + 1;
+  const ans = songState.dan * b;
+  const distractors = generateChoices(songState.dan, b)
+    .filter((x) => x !== ans)
+    .slice(0, 2);
+  const three = shuffle([ans, ...distractors]);
+
+  el.songChoices.innerHTML = '';
+  el.songChoices.style.display = 'grid';
+  el.songStatusMsg.textContent = `🎵 박자에 맞춰 빈칸에 들어갈 숫자를 눌러봐!`;
+
+  three.forEach((val) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'song-choice-btn';
+    btn.textContent = String(val);
+    btn.addEventListener('click', () => {
+      if (!songState.pausedForBlank) return;
+      if (val === ans) {
+        songState.pausedForBlank = false;
+        progress.candies += 2;
+        saveProgress(progress);
+        playCorrect(2, progress.settings.sfx);
+        spawnConfetti(['🎵', '🍬', '⭐', '✨']);
+
+        const parts = getGugudanChantParts(songState.dan, b);
+        el.songEquation.textContent = `${songState.dan} × ${b} = ${ans}`;
+        el.songWords[2].textContent = parts[2];
+        el.songWords[2].classList.remove('blank');
+        el.songWords[2].classList.add('active');
+        el.songChoices.style.display = 'none';
+        el.songCandies.textContent = String(progress.candies);
+        el.songStatusMsg.textContent = `정답! ${getGugudanChant(songState.dan, b)}! (+🍬2)`;
+        if (progress.settings.voice) {
+          speakKorean(parts[2], true);
+        }
+
+        setTimeout(() => {
+          if (!views.song.classList.contains('active')) return;
+          if (songState.verseIndex >= 8) {
+            finishSongLoop();
+          } else {
+            songState.verseIndex += 1;
+            songState.beatIndex = 0;
+            startSong();
+          }
+        }, 650);
+      } else {
+        playWrong(progress.settings.sfx);
+        btn.style.opacity = '0.45';
+        el.songStatusMsg.textContent = `아깝다! ${songState.dan}개씩 ${b}묶음을 생각해 봐!`;
+      }
+    });
+    el.songChoices.appendChild(btn);
+  });
+}
+
+function finishSongLoop() {
+  stopSong(false);
+  progress.candies += 5;
+  saveProgress(progress);
+  playFanfare(progress.settings.sfx);
+  spawnConfetti(['🎵', '🎶', '🍬', '🎉', '⭐']);
+  el.songCandies.textContent = String(progress.candies);
+  el.songStatusMsg.textContent = `🎉 ${songState.dan}단 완창 보너스 +🍬5! 한 번 더 불러볼까?`;
+  songState.verseIndex = 0;
+  songState.beatIndex = 0;
+  el.btnSongPlay.textContent = '▶️ 다시 부르기!';
+}
+
+function stepSongBeat() {
+  if (!songState.playing) return;
+  const b = songState.verseIndex + 1;
+  const parts = getGugudanChantParts(songState.dan, b);
+
+  el.songPetAvatar.classList.remove('beat-pop');
+  void el.songPetAvatar.offsetWidth;
+  el.songPetAvatar.classList.add('beat-pop');
+
+  if (songState.mode === 'blank' && songState.beatIndex === 2) {
+    // Pause on answer beat for interactive blank-fill
+    if (songState.timerId) {
+      clearInterval(songState.timerId);
+      songState.timerId = null;
+    }
+    songState.playing = false;
+    songState.pausedForBlank = true;
+    playSongBeat(2, songState.verseIndex, progress.settings.sfx);
+    renderSongUI();
+    showSongBlankChoices();
+    return;
+  }
+
+  playSongBeat(songState.beatIndex, songState.verseIndex, progress.settings.sfx);
+
+  if (songState.beatIndex === 0 && progress.settings.voice) {
+    const text = songState.mode === 'blank' ? `${parts[0]} ${parts[1]}` : getGugudanChant(songState.dan, b);
+    speakKorean(text, true);
+  }
+
+  renderSongUI();
+  el.songStatusMsg.textContent =
+    songState.mode === 'sing'
+      ? `🎤 따라 불러봐! (${b} / 9)`
+      : `🎯 빈칸 떼창 준비! (${b} / 9)`;
+
+  if (songState.beatIndex < 3) {
+    songState.beatIndex += 1;
+  } else {
+    if (songState.verseIndex >= 8) {
+      finishSongLoop();
+    } else {
+      songState.verseIndex += 1;
+      songState.beatIndex = 0;
+    }
+  }
+}
+
+function startSong() {
+  if (songState.timerId) clearInterval(songState.timerId);
+  songState.playing = true;
+  songState.pausedForBlank = false;
+  stepSongBeat();
+  if (songState.playing) {
+    songState.timerId = setInterval(stepSongBeat, TEMPO_MS[songState.tempo]);
+  }
+}
+
+function stopSong(updateUi = true) {
+  if (songState.timerId) {
+    clearInterval(songState.timerId);
+    songState.timerId = null;
+  }
+  songState.playing = false;
+  songState.pausedForBlank = false;
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // ignore
+    }
+  }
+  if (updateUi) {
+    renderSongUI();
+  }
+}
+
+// ==================== 9단 FINGER MAGIC ====================
+const FINGER_HEIGHTS = {
+  1: 'h-sm', 2: 'h-md', 3: 'h-lg', 4: 'h-md', 5: 'h-sm',
+  6: 'h-sm', 7: 'h-md', 8: 'h-lg', 9: 'h-md', 10: 'h-sm'
+};
+
+function nextMagicQuiz() {
+  let next = 1 + Math.floor(Math.random() * 9);
+  if (next === magicState.quizTarget) {
+    next = (next % 9) + 1;
+  }
+  magicState.quizTarget = next;
+  magicState.quizFolded = false;
+  magicState.quizLocked = false;
+  magicState.foldedFinger = null;
+  renderMagicUI();
+}
+
+function renderMagicUI() {
+  el.magicCandies.textContent = String(progress.candies);
+  el.btnMagicFree.classList.toggle('active', magicState.mode === 'free');
+  el.btnMagicQuiz.classList.toggle('active', magicState.mode === 'quiz');
+
+  const activeFold = magicState.mode === 'free'
+    ? magicState.foldedFinger
+    : (magicState.quizFolded ? magicState.quizTarget : null);
+
+  el.leftHandFingers.innerHTML = '';
+  el.rightHandFingers.innerHTML = '';
+
+  for (let i = 1; i <= 10; i++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `finger-btn ${FINGER_HEIGHTS[i]}`;
+    btn.dataset.finger = String(i);
+    btn.textContent = String(i);
+
+    if (activeFold !== null) {
+      if (i === activeFold) {
+        btn.classList.add('folded');
+      } else if (i < activeFold) {
+        btn.classList.add('left-side');
+      } else {
+        btn.classList.add('right-side');
+      }
+    }
+
+    btn.addEventListener('click', () => {
+      if (magicState.mode === 'free') {
+        if (i === 10) {
+          playTap(progress.settings.sfx);
+          el.magicSpeech.textContent = '10번 대신 1~9번 손가락을 눌러 9단을 만들어 보자!';
+          return;
+        }
+        magicState.foldedFinger = i;
+        playMagicSparkle(progress.settings.sfx);
+        const ans = 9 * i;
+        const leftCnt = i - 1;
+        const rightCnt = 10 - i;
+        if (progress.settings.voice) {
+          speakKorean(`구 ${getGugudanChantParts(9, i)[1]} ${getGugudanChantParts(9, i)[2]} 왼쪽 ${leftCnt}, 오른쪽 ${rightCnt}!`, true);
+        }
+        renderMagicUI();
+      } else {
+        if (magicState.quizLocked) return;
+        if (i === magicState.quizTarget) {
+          magicState.quizFolded = true;
+          playMagicSparkle(progress.settings.sfx);
+          renderMagicUI();
+        } else {
+          playWrong(progress.settings.sfx);
+          el.magicSpeech.textContent = `9 × ${magicState.quizTarget} 이니까 ${magicState.quizTarget}번 손가락을 접어야 해!`;
+        }
+      }
+    });
+
+    if (i <= 5) el.leftHandFingers.appendChild(btn);
+    else el.rightHandFingers.appendChild(btn);
+  }
+
+  if (magicState.mode === 'free') {
+    const n = magicState.foldedFinger || 3;
+    const leftCnt = n - 1;
+    const rightCnt = 10 - n;
+    const ans = 9 * n;
+    el.magicSpeech.textContent = `손가락 ${n}번을 접었더니 마법처럼 ${ans}이 되었어! 다른 손가락도 눌러봐!`;
+    el.magicEq.textContent = `9 × ${n} = ${ans}`;
+    el.magicBreakdown.innerHTML = `
+      <span class="magic-pill left">👈 왼쪽 ${leftCnt}개 (십의 자리)</span>
+      <span>+</span>
+      <span class="magic-pill right">👉 오른쪽 ${rightCnt}개 (일의 자리)</span>
+    `;
+    el.magicQuizChoices.style.display = 'none';
+    el.magicQuizChoices.innerHTML = '';
+  } else {
+    const n = magicState.quizTarget;
+    const ans = 9 * n;
+    if (!magicState.quizFolded) {
+      el.magicSpeech.textContent = `🎩 마법 퀴즈! 9 × ${n} 는 얼마일까? 먼저 ${n}번 손가락을 톡 접어봐!`;
+      el.magicEq.textContent = `9 × ${n} = ?`;
+      el.magicBreakdown.innerHTML = `<span class="magic-pill left">👆 위에서 ${n}번 손가락을 접으면 힌트가 보여!</span>`;
+      el.magicQuizChoices.style.display = 'none';
+    } else {
+      const leftCnt = n - 1;
+      const rightCnt = 10 - n;
+      el.magicSpeech.textContent = `짜잔! 왼쪽 파랑 ${leftCnt}개, 오른쪽 주황 ${rightCnt}개! 정답은?`;
+      el.magicEq.textContent = `9 × ${n} = ?`;
+      el.magicBreakdown.innerHTML = `
+        <span class="magic-pill left">👈 파랑 ${leftCnt}개</span>
+        <span>+</span>
+        <span class="magic-pill right">👉 주황 ${rightCnt}개</span>
+      `;
+      el.magicQuizChoices.style.display = 'grid';
+      if (el.magicQuizChoices.childElementCount === 0) {
+        const distractors = generateChoices(9, n).filter((x) => x !== ans).slice(0, 2);
+        shuffle([ans, ...distractors]).forEach((val) => {
+          const cBtn = document.createElement('button');
+          cBtn.type = 'button';
+          cBtn.className = 'song-choice-btn';
+          cBtn.textContent = String(val);
+          cBtn.addEventListener('click', () => {
+            if (magicState.quizLocked) return;
+            if (val === ans) {
+              magicState.quizLocked = true;
+              progress.candies += 3;
+              saveProgress(progress);
+              playCorrect(3, progress.settings.sfx);
+              spawnConfetti(['🖐️', '✨', '🍬', '⭐']);
+              el.magicCandies.textContent = String(progress.candies);
+              el.magicEq.textContent = `9 × ${n} = ${ans}`;
+              el.magicSpeech.textContent = `정답! ${leftCnt}십 ${rightCnt}, ${ans}! (+🍬3)`;
+              setTimeout(() => {
+                if (views.magic.classList.contains('active') && magicState.mode === 'quiz') {
+                  nextMagicQuiz();
+                }
+              }, 1100);
+            } else {
+              playWrong(progress.settings.sfx);
+              cBtn.style.opacity = '0.45';
+              el.magicSpeech.textContent = `파랑 ${leftCnt}개, 주황 ${rightCnt}개를 이어 읽어봐! (${leftCnt}${rightCnt})`;
+            }
+          });
+          el.magicQuizChoices.appendChild(cBtn);
+        });
+      }
+    }
+  }
+}
+
+document.getElementById('btn-open-song').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  songState.verseIndex = 0;
+  songState.beatIndex = 0;
+  renderSongUI();
+  showView('song');
+});
+
+document.getElementById('btn-song-back').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  stopSong(false);
+  renderHome();
+  showView('home');
+});
+
+el.songModeSing.addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  stopSong(false);
+  songState.mode = 'sing';
+  songState.beatIndex = 0;
+  renderSongUI();
+});
+
+el.songModeBlank.addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  stopSong(false);
+  songState.mode = 'blank';
+  songState.beatIndex = 0;
+  renderSongUI();
+});
+
+document.querySelectorAll('.tempo-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    songState.tempo = btn.dataset.tempo;
+    if (songState.playing) {
+      clearInterval(songState.timerId);
+      songState.timerId = setInterval(stepSongBeat, TEMPO_MS[songState.tempo]);
+    }
+    renderSongUI();
+  });
+});
+
+el.btnSongPlay.addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  if (songState.playing) {
+    stopSong(true);
+    el.songStatusMsg.textContent = '잠시 멈춤! 다시 누르면 이어서 불러요.';
+  } else {
+    startSong();
+  }
+});
+
+document.getElementById('btn-song-restart').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  stopSong(false);
+  songState.verseIndex = 0;
+  songState.beatIndex = 0;
+  renderSongUI();
+});
+
+document.getElementById('btn-open-magic').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  magicState.mode = 'free';
+  magicState.foldedFinger = 3;
+  renderMagicUI();
+  showView('magic');
+});
+
+document.getElementById('btn-magic-back').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  renderHome();
+  showView('home');
+});
+
+el.btnMagicFree.addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  magicState.mode = 'free';
+  magicState.foldedFinger = 3;
+  renderMagicUI();
+});
+
+el.btnMagicQuiz.addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  magicState.mode = 'quiz';
+  nextMagicQuiz();
 });
 
 if ('serviceWorker' in navigator) {

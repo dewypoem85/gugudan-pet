@@ -142,6 +142,22 @@ button:active {
   box-shadow: 0 1px 0 #E5CFAF;
 }
 
+.btn-chunky.pink {
+  background: var(--pink);
+  box-shadow: 0 5px 0 var(--pink-dark);
+}
+.btn-chunky.pink:active {
+  box-shadow: 0 2px 0 var(--pink-dark);
+}
+
+.btn-chunky.amber {
+  background: #F59E0B;
+  box-shadow: 0 5px 0 #B45309;
+}
+.btn-chunky.amber:active {
+  box-shadow: 0 2px 0 #B45309;
+}
+
 .icon-pill-btn {
   background: #FFFFFF;
   color: var(--text-main);
@@ -1031,10 +1047,283 @@ button:active {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .sub-header h2 {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: 1.24rem;
+}
+
+/* SONG KARAOKE VIEW */
+.song-dan-chips {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.song-dan-chip {
+  padding: 6px 2px;
+  border-radius: 10px;
+  background: #FFFFFF;
+  border: 2px solid var(--border-soft);
+  color: var(--text-sub);
+  font-size: 0.84rem;
+  box-shadow: 0 2px 0 #E5CFAF;
+}
+
+.song-dan-chip.active {
+  background: var(--pink);
+  border-color: var(--pink-dark);
+  color: #FFFFFF;
+  box-shadow: 0 2px 0 var(--pink-dark);
+}
+
+.song-controls-card {
+  background: #FFFFFF;
+  border: 2px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 7px;
+  margin-bottom: 8px;
+}
+
+.tempo-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.icon-pill-btn.active-pill {
+  background: #FFE8F1;
+  border-color: var(--pink);
+  color: #9D174D;
+  box-shadow: 0 3px 0 #F9A8D4;
+}
+
+.song-stage {
+  background: #FFFFFF;
+  border: 2px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  padding: 12px 10px;
+  text-align: center;
+  box-shadow: 0 5px 0 rgba(215, 185, 148, 0.35);
+  margin-bottom: 8px;
+}
+
+.pg-avatar.beat-pop {
+  transform: scale(1.1) translateY(-4px);
+  transition: transform 0.12s ease-out;
+}
+
+.song-equation {
+  font-size: 2rem;
+  color: var(--text-main);
+  margin-bottom: 8px;
+}
+
+.song-lyrics {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.lyric-pill {
+  background: #FFF6E8;
+  border: 2px solid #EAD6BA;
+  color: var(--text-sub);
+  border-radius: 14px;
+  padding: 7px 14px;
+  font-size: 1.25rem;
+  transition: transform 0.14s, background 0.14s, color 0.14s;
+}
+
+.lyric-pill.active {
+  background: #FFC93C;
+  border-color: #D97706;
+  color: #78350F;
+  transform: scale(1.1);
+}
+
+.lyric-pill.blank {
+  background: #FFE4E6;
+  border-color: #FB7185;
+  color: #BE123C;
+}
+
+.song-status-msg {
+  font-size: 0.88rem;
+  color: var(--text-sub);
+  margin-bottom: 8px;
+}
+
+.song-dots {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+
+.song-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #F5EAD9;
+  color: var(--text-sub);
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.song-dot.active {
+  background: var(--pink);
+  color: #FFFFFF;
+}
+
+.song-dot.done {
+  background: #BBF7D0;
+  color: #166534;
+}
+
+.song-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.song-choice-btn {
+  height: 54px;
+  border-radius: 14px;
+  font-size: 1.45rem;
+  color: #FFFFFF;
+  background: var(--secondary);
+  box-shadow: 0 4px 0 var(--secondary-dark);
+}
+
+.song-bottom-bar {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+/* 9단 FINGER MAGIC VIEW */
+.magic-hands {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: #FFFFFF;
+  border: 2px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  padding: 10px 8px 12px;
+  margin-bottom: 8px;
+  box-shadow: 0 5px 0 rgba(215, 185, 148, 0.35);
+}
+
+.hand-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.hand-label {
+  font-size: 0.78rem;
+  color: var(--text-sub);
+}
+
+.fingers-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  height: 112px;
+  width: 100%;
+}
+
+.finger-btn {
+  width: 29px;
+  border-radius: 14px 14px 8px 8px;
+  border: 2px solid #E5CFAF;
+  background: #FFF4E2;
+  color: var(--text-main);
+  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 6px;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  box-shadow: 0 3px 0 #E5CFAF;
+}
+
+.finger-btn.h-sm { height: 70px; }
+.finger-btn.h-md { height: 88px; }
+.finger-btn.h-lg { height: 104px; }
+
+.finger-btn.left-side {
+  background: #DBEAFE;
+  border-color: #60A5FA;
+  color: #1E40AF;
+  box-shadow: 0 3px 0 #93C5FD;
+}
+
+.finger-btn.right-side {
+  background: #FFEDD5;
+  border-color: #FB923C;
+  color: #9A3412;
+  box-shadow: 0 3px 0 #FDBA74;
+}
+
+.finger-btn.folded {
+  background: #F3F4F6;
+  border-style: dashed;
+  border-color: #9CA3AF;
+  color: #6B7280;
+  transform: translateY(20px) scaleY(0.6);
+  box-shadow: none;
+}
+
+.magic-result-card {
+  background: #FFFFFF;
+  border: 2px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  padding: 12px 10px;
+  text-align: center;
+  box-shadow: 0 5px 0 rgba(215, 185, 148, 0.35);
+}
+
+.magic-eq {
+  font-size: 1.95rem;
+  color: var(--text-main);
+  margin-bottom: 6px;
+}
+
+.magic-breakdown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.92rem;
+}
+
+.magic-pill {
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.86rem;
+}
+
+.magic-pill.left {
+  background: #DBEAFE;
+  color: #1E40AF;
+  border: 1.5px solid #93C5FD;
+}
+
+.magic-pill.right {
+  background: #FFEDD5;
+  color: #9A3412;
+  border: 1.5px solid #FDBA74;
 }

@@ -106,6 +106,45 @@ export function playHeart(enabled = true) {
   playTone(880, 0.09, 0.18, 'sine', 0.13);
 }
 
+// Catchy pentatonic kids' melody across 9 verses (4 beats per verse)
+const MELODY_PHRASES = [
+  [523.25, 659.25, 783.99, 659.25], // C5 E5 G5 E5
+  [587.33, 659.25, 783.99, 880.0],  // D5 E5 G5 A5
+  [880.0,  783.99, 659.25, 523.25], // A5 G5 E5 C5
+  [587.33, 659.25, 587.33, 523.25]  // D5 E5 D5 C5
+];
+
+export function playSongBeat(beatIndex, verseIndex = 0, enabled = true) {
+  if (!enabled) return;
+  const phrase = MELODY_PHRASES[verseIndex % MELODY_PHRASES.length];
+  const note = phrase[beatIndex % 4];
+
+  if (beatIndex === 0) {
+    // Downbeat bass + melody
+    playTone(130.81, 0, 0.14, 'triangle', 0.13);
+    playTone(note, 0, 0.2, 'triangle', 0.14);
+  } else if (beatIndex === 1) {
+    // Light clap/woodblock + melody
+    playTone(920, 0, 0.04, 'square', 0.04);
+    playTone(note, 0, 0.18, 'triangle', 0.13);
+  } else if (beatIndex === 2) {
+    // Emphasized answer beat
+    playTone(196.0, 0, 0.14, 'triangle', 0.11);
+    playTone(note, 0, 0.24, 'sine', 0.16);
+  } else {
+    // Rest / light transition tap
+    playTone(840, 0, 0.035, 'sine', 0.05);
+  }
+}
+
+export function playMagicSparkle(enabled = true) {
+  if (!enabled) return;
+  const notes = [659.25, 783.99, 987.77, 1318.5];
+  notes.forEach((n, idx) => {
+    playTone(n, idx * 0.05, 0.16, 'sine', 0.11);
+  });
+}
+
 export function speakKorean(text, enabled = true) {
   if (!enabled) return;
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;

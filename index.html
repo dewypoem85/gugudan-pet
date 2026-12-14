@@ -41,6 +41,11 @@
         </button>
       </div>
 
+      <div class="home-top-actions">
+        <button id="btn-open-song" class="btn-chunky pink" type="button">🎵 리듬 노래방</button>
+        <button id="btn-open-magic" class="btn-chunky amber" type="button">🖐️ 9단 손가락 마법</button>
+      </div>
+
       <div class="mode-switch-card">
         <div class="mode-tabs" role="tablist" aria-label="놀이 방법 선택">
           <button id="tab-jump" class="mode-tab" type="button" data-mode="jump">
@@ -206,6 +211,100 @@
         <span style="font-size: 0.78rem;">구출한 친구를 눌러 놀아줘!</span>
       </p>
       <div id="collection-grid" class="collection-grid"></div>
+    </section>
+
+    <!-- 6. SONG KARAOKE VIEW -->
+    <section id="view-song" class="view" aria-label="구구단 리듬 노래방">
+      <div class="sub-header">
+        <button id="btn-song-back" class="icon-pill-btn" type="button">⬅️ 뒤로</button>
+        <h2>🎵 리듬 노래방</h2>
+        <div class="candy-badge">🍬 <span id="song-candies">10</span></div>
+      </div>
+
+      <div id="song-dan-chips" class="song-dan-chips"></div>
+
+      <div class="song-controls-card">
+        <div class="mode-tabs" style="margin-bottom: 6px;">
+          <button id="song-mode-sing" class="mode-tab active" type="button">
+            <span>🎤 따라 부르기</span>
+          </button>
+          <button id="song-mode-blank" class="mode-tab" type="button">
+            <span>🎯 빈칸 떼창</span>
+          </button>
+        </div>
+        <div class="tempo-row">
+          <button class="icon-pill-btn tempo-btn" type="button" data-tempo="slow">🐢 느리게</button>
+          <button class="icon-pill-btn tempo-btn active-pill" type="button" data-tempo="normal">🐰 보통</button>
+          <button class="icon-pill-btn tempo-btn" type="button" data-tempo="fast">🚀 빠르게</button>
+        </div>
+      </div>
+
+      <div class="song-stage">
+        <div id="song-pet-avatar" class="pg-avatar" style="width: 68px; height: 68px; font-size: 2.9rem; margin: 0 auto 6px;">
+          <span id="song-pet-hat" class="pet-hat" aria-hidden="true"></span>
+          <span id="song-pet-emoji">🐰</span>
+        </div>
+        <div id="song-equation" class="song-equation">2 × 1 = 2</div>
+        <div class="song-lyrics">
+          <span id="song-word-0" class="lyric-pill">이</span>
+          <span id="song-word-1" class="lyric-pill">일은</span>
+          <span id="song-word-2" class="lyric-pill">이!</span>
+        </div>
+        <div id="song-status-msg" class="song-status-msg">재생 버튼을 눌러 노래를 시작해 봐!</div>
+        <div id="song-dots" class="song-dots"></div>
+      </div>
+
+      <div id="song-choices" class="song-choices" style="display: none;"></div>
+
+      <div class="song-bottom-bar">
+        <button id="btn-song-play" class="btn-chunky pink" type="button" style="flex: 2;">▶️ 노래 시작!</button>
+        <button id="btn-song-restart" class="btn-chunky cream" type="button" style="flex: 1;">🔄 처음부터</button>
+      </div>
+    </section>
+
+    <!-- 7. 9단 FINGER MAGIC VIEW -->
+    <section id="view-magic" class="view" aria-label="9단 손가락 마법">
+      <div class="sub-header">
+        <button id="btn-magic-back" class="icon-pill-btn" type="button">⬅️ 뒤로</button>
+        <h2>🖐️ 9단 손가락 마법</h2>
+        <div class="candy-badge">🍬 <span id="magic-candies">10</span></div>
+      </div>
+
+      <div class="mode-switch-card" style="margin-bottom: 8px;">
+        <div class="mode-tabs">
+          <button id="btn-magic-free" class="mode-tab active" type="button">
+            <span>✨ 자유롭게 접기</span>
+          </button>
+          <button id="btn-magic-quiz" class="mode-tab" type="button">
+            <span>🎩 마법 퀴즈</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="magic-speech" class="speech-bubble" style="margin-bottom: 8px; flex: none;">
+        손가락 1~9번 중 하나를 톡 눌러 접어봐!
+      </div>
+
+      <div id="magic-hands" class="magic-hands">
+        <div class="hand-group" aria-label="왼손 1번부터 5번">
+          <div class="hand-label">왼손 (1~5)</div>
+          <div id="left-hand-fingers" class="fingers-row"></div>
+        </div>
+        <div class="hand-group" aria-label="오른손 6번부터 10번">
+          <div class="hand-label">오른손 (6~10)</div>
+          <div id="right-hand-fingers" class="fingers-row"></div>
+        </div>
+      </div>
+
+      <div id="magic-result-card" class="magic-result-card">
+        <div id="magic-eq" class="magic-eq">9 × 3 = 27</div>
+        <div id="magic-breakdown" class="magic-breakdown">
+          <span class="magic-pill left">👈 왼쪽 2개 (십)</span>
+          <span>+</span>
+          <span class="magic-pill right">👉 오른쪽 7개 (일)</span>
+        </div>
+        <div id="magic-quiz-choices" class="song-choices" style="display: none; margin-top: 8px;"></div>
+      </div>
     </section>
   </div>
 

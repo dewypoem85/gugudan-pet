@@ -166,6 +166,18 @@ export function getGugudanChant(dan, b) {
   return `${aWord} ${bWord} ${prodWord}`;
 }
 
+export function getGugudanChantParts(dan, b) {
+  const aWord = SINO_DIGITS[dan];
+  const bWord = SINO_DIGITS[b];
+  const product = dan * b;
+  const prodWord = numberToKoreanSino(product);
+  if (product < 10) {
+    const particle = HAS_BATCHIM[b] ? '은' : '는';
+    return [aWord, `${bWord}${particle}`, `${prodWord}!`];
+  }
+  return [aWord, bWord, `${prodWord}!`];
+}
+
 export function generateChoices(dan, b) {
   const ans = dan * b;
   const candidates = new Set([
