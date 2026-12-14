@@ -178,18 +178,32 @@ export function speakKorean(text, enabled = true, opts = {}) {
   if (!enabled) return;
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
-    const { rate = 0.98, pitch = 1.18, interrupt = true } = opts;
-    if (interrupt && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
-      window.speechSynthesis.cancel();
+    const synth = window.speechSynthesis;
+    const { rate = 1.0, pitch = 1.2, interrupt = true } = opts;
+
+    const doSpeak = () => {
+      try {
+        if (synth.paused) synth.resume();
+        const utter = new SpeechSynthesisUtterance(text);
+        const koVoice = refreshKoreanVoice();
+        if (koVoice) utter.voice = koVoice;
+        utter.lang = 'ko-KR';
+        utter.rate = rate;
+        utter.pitch = pitch;
+        utter.volume = 1.0;
+        synth.speak(utter);
+      } catch {
+        // Ignore TTS failures
+      }
+    };
+
+    if (interrupt && (synth.speaking || synth.pending)) {
+      synth.cancel();
+      // Delay slightly so Chromium does not drop the new utterance after cancel()
+      setTimeout(doSpeak, 45);
+    } else {
+      doSpeak();
     }
-    const utter = new SpeechSynthesisUtterance(text);
-    const koVoice = refreshKoreanVoice();
-    if (koVoice) utter.voice = koVoice;
-    utter.lang = 'ko-KR';
-    utter.rate = rate;
-    utter.pitch = pitch;
-    utter.volume = 1.0;
-    window.speechSynthesis.speak(utter);
   } catch {
     // Ignore TTS failures
   }
