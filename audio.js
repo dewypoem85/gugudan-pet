@@ -1,4 +1,23 @@
 let audioCtx = null;
+let cachedKoVoice = null;
+
+function refreshKoreanVoice() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices || voices.length === 0) return null;
+  cachedKoVoice =
+    voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ko') && v.localService) ||
+    voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ko')) ||
+    null;
+  return cachedKoVoice;
+}
+
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  refreshKoreanVoice();
+  if (typeof window.speechSynthesis.addEventListener === 'function') {
+    window.speechSynthesis.addEventListener('voiceschanged', refreshKoreanVoice);
+  }
+}
 
 function ensureAudioContext() {
   if (typeof window === 'undefined') return null;
@@ -13,25 +32,23 @@ function ensureAudioContext() {
   return audioCtx;
 }
 
-export async function unlockAudio() {
+export function unlockAudio() {
   const ctx = ensureAudioContext();
-  if (!ctx) return;
-  if (ctx.state === 'suspended') {
+  if (ctx) {
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
     try {
-      await ctx.resume();
+      const buffer = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(ctx.destination);
+      src.start(0);
     } catch {
-      // Ignore resume errors
+      // Ignore buffer unlock errors
     }
   }
-  try {
-    const buffer = ctx.createBuffer(1, 1, 22050);
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
-    src.connect(ctx.destination);
-    src.start(0);
-  } catch {
-    // Ignore buffer unlock errors
-  }
+  refreshKoreanVoice();
 }
 
 function scheduleTone(ctx, freq, startOffset, duration, type = 'sine', peakGain = 0.16) {
@@ -157,17 +174,21 @@ export function playMagicSparkle(enabled = true) {
   });
 }
 
-export function speakKorean(text, enabled = true) {
+export function speakKorean(text, enabled = true, opts = {}) {
   if (!enabled) return;
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
-    if (window.speechSynthesis.speaking) {
+    const { rate = 0.98, pitch = 1.18, interrupt = true } = opts;
+    if (interrupt && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
       window.speechSynthesis.cancel();
     }
     const utter = new SpeechSynthesisUtterance(text);
+    const koVoice = refreshKoreanVoice();
+    if (koVoice) utter.voice = koVoice;
     utter.lang = 'ko-KR';
-    utter.rate = 0.95;
-    utter.pitch = 1.1;
+    utter.rate = rate;
+    utter.pitch = pitch;
+    utter.volume = 1.0;
     window.speechSynthesis.speak(utter);
   } catch {
     // Ignore TTS failures

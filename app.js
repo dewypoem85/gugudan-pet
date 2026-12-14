@@ -1031,7 +1031,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ==================== SONG KARAOKE ====================
-const TEMPO_MS = { slow: 820, normal: 620, fast: 460 };
+const TEMPO_MS = { slow: 920, normal: 720, fast: 540 };
 
 function renderSongUI() {
   el.songCandies.textContent = String(progress.candies);
@@ -1203,8 +1203,10 @@ function stepSongBeat() {
   playSongBeat(songState.beatIndex, songState.verseIndex, progress.settings.sfx);
 
   if (songState.beatIndex === 0 && progress.settings.voice) {
-    const text = songState.mode === 'blank' ? `${parts[0]} ${parts[1]}` : getGugudanChant(songState.dan, b);
-    speakKorean(text, true);
+    const text = songState.mode === 'blank'
+      ? `${parts[0]} ${parts[1]}`
+      : `${parts[0]} ${parts[1]}, ${parts[2]}`;
+    speakKorean(text, true, { rate: 0.96, pitch: 1.24, interrupt: true });
   }
 
   renderSongUI();
@@ -1415,9 +1417,6 @@ document.getElementById('btn-song-back').addEventListener('click', () => {
   playTap(progress.settings.sfx);
   stopSong(false);
   renderHome();
-if (!progress.hasSeenGuide) {
-  openGuide();
-}
   showView('home');
 });
 
@@ -1449,8 +1448,8 @@ document.querySelectorAll('.tempo-btn').forEach((btn) => {
   });
 });
 
-el.btnSongPlay.addEventListener('click', async () => {
-  await unlockAudio();
+el.btnSongPlay.addEventListener('click', () => {
+  unlockAudio();
   playTap(progress.settings.sfx);
   if (songState.playing) {
     stopSong(true);
@@ -1488,8 +1487,8 @@ document.getElementById('btn-guide-home').addEventListener('click', () => {
   closeGuide();
 });
 
-document.getElementById('btn-guide-song-start').addEventListener('click', async () => {
-  await unlockAudio();
+document.getElementById('btn-guide-song-start').addEventListener('click', () => {
+  unlockAudio();
   playTap(progress.settings.sfx);
   closeGuide();
   songState.dan = 2;
@@ -1520,9 +1519,6 @@ document.getElementById('btn-open-magic').addEventListener('click', () => {
 document.getElementById('btn-magic-back').addEventListener('click', () => {
   playTap(progress.settings.sfx);
   renderHome();
-if (!progress.hasSeenGuide) {
-  openGuide();
-}
   showView('home');
 });
 
