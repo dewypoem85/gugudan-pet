@@ -155,6 +155,30 @@ const el = {
 };
 
 let currentView = 'home';
+const bgmAudio = typeof Audio !== 'undefined' ? new Audio('./songs/bgm.mp3') : null;
+let bgmUnlocked = false;
+
+if (bgmAudio) {
+  bgmAudio.loop = true;
+  bgmAudio.volume = 0.28;
+  bgmAudio.preload = 'auto';
+}
+
+function syncBgmState() {
+  if (!bgmAudio) return;
+  const shouldPlay = bgmUnlocked && progress.settings.sfx && currentView !== 'song' && !document.hidden;
+  if (shouldPlay) {
+    if (bgmAudio.paused) {
+      bgmAudio.play().catch(() => {});
+    }
+  } else if (!bgmAudio.paused) {
+    bgmAudio.pause();
+  }
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', syncBgmState);
+}
 
 if (!history.state || !history.state.view) {
   history.replaceState({ view: 'home' }, '');
@@ -171,6 +195,7 @@ function showView(name, pushHistory = true) {
   Object.entries(views).forEach(([key, node]) => {
     node.classList.toggle('active', key === name);
   });
+  syncBgmState();
   if (pushHistory && name !== 'home' && history.state?.view !== name) {
     history.pushState({ view: name }, '');
   }
@@ -885,12 +910,15 @@ function renderPlayground(customSpeech = null) {
 // Global event listeners
 document.addEventListener('pointerdown', () => {
   unlockAudio();
+  bgmUnlocked = true;
+  syncBgmState();
 });
 
 el.btnToggleSfx.addEventListener('click', () => {
   progress.settings.sfx = !progress.settings.sfx;
   saveProgress(progress);
   updateAudioButtons();
+  syncBgmState();
   playTap(progress.settings.sfx);
 });
 
