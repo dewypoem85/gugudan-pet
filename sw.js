@@ -2,10 +2,10 @@ const CACHE_NAME = 'gugudan-pet-v6';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css',
+  './styles.css?v=6',
   './data.js',
   './audio.js',
-  './app.js',
+  './app.js?v=6',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/hachiware.svg',
@@ -34,9 +34,14 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).catch(() => caches.match('./index.html'));
-    })
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request).then((c) => c || caches.match('./index.html')))
   );
 });
