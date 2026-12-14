@@ -146,13 +146,34 @@ const el = {
   magicQuizChoices: document.getElementById('magic-quiz-choices')
 };
 
-function showView(name) {
+let currentView = 'home';
+
+if (!history.state || !history.state.view) {
+  history.replaceState({ view: 'home' }, '');
+}
+
+function showView(name, pushHistory = true) {
   if (name !== 'song') {
     stopSong(false);
   }
+  currentView = name;
   Object.entries(views).forEach(([key, node]) => {
     node.classList.toggle('active', key === name);
   });
+  if (pushHistory && name !== 'home' && history.state?.view !== name) {
+    history.pushState({ view: name }, '');
+  }
+}
+
+function goHomeFromUi() {
+  session = null;
+  el.stageCard.classList.remove('fever');
+  stopSong(false);
+  renderHome();
+  showView('home', false);
+  if (history.state && history.state.view !== 'home') {
+    history.replaceState({ view: 'home' }, '');
+  }
 }
 
 function updateAudioButtons() {
@@ -869,18 +890,12 @@ el.tabJump.addEventListener('click', () => {
   playTap(progress.settings.sfx);
   selectedHomeMode = 'jump';
   renderHome();
-if (!progress.hasSeenGuide) {
-  openGuide();
-}
 });
 
 el.tabBattle.addEventListener('click', () => {
   playTap(progress.settings.sfx);
   selectedHomeMode = 'battle';
   renderHome();
-if (!progress.hasSeenGuide) {
-  openGuide();
-}
 });
 
 document.getElementById('btn-open-mix').addEventListener('click', () => {
@@ -891,11 +906,7 @@ document.getElementById('btn-open-mix').addEventListener('click', () => {
 
 document.getElementById('btn-mix-back').addEventListener('click', () => {
   playTap(progress.settings.sfx);
-  renderHome();
-if (!progress.hasSeenGuide) {
-  openGuide();
-}
-  showView('home');
+  goHomeFromUi();
 });
 
 document.getElementById('btn-preset-easy').addEventListener('click', () => {
@@ -923,31 +934,17 @@ document.getElementById('btn-open-collection').addEventListener('click', () => {
 
 document.getElementById('btn-collection-back').addEventListener('click', () => {
   playTap(progress.settings.sfx);
-  renderHome();
-if (!progress.hasSeenGuide) {
-  openGuide();
-}
-  showView('home');
+  goHomeFromUi();
 });
 
 document.getElementById('btn-play-back').addEventListener('click', () => {
   playTap(progress.settings.sfx);
-  session = null;
-  el.stageCard.classList.remove('fever');
-  renderHome();
-if (!progress.hasSeenGuide) {
-  openGuide();
-}
-  showView('home');
+  goHomeFromUi();
 });
 
 document.getElementById('btn-result-home').addEventListener('click', () => {
   playTap(progress.settings.sfx);
-  renderHome();
-if (!progress.hasSeenGuide) {
-  openGuide();
-}
-  showView('home');
+  goHomeFromUi();
 });
 
 el.btnChestTap.addEventListener('click', () => {
@@ -1415,9 +1412,7 @@ document.getElementById('btn-open-song').addEventListener('click', () => {
 
 document.getElementById('btn-song-back').addEventListener('click', () => {
   playTap(progress.settings.sfx);
-  stopSong(false);
-  renderHome();
-  showView('home');
+  goHomeFromUi();
 });
 
 el.songModeSing.addEventListener('click', () => {
@@ -1467,15 +1462,44 @@ document.getElementById('btn-song-to-game').addEventListener('click', () => {
 
 const guideModal = document.getElementById('guide-modal');
 
-function openGuide() {
+function openGuide(pushHistory = true) {
   guideModal.classList.add('open');
+  if (pushHistory && !history.state?.guide) {
+    history.pushState({ view: currentView, guide: true }, '');
+  }
 }
 
-function closeGuide() {
+function closeGuide(fromPopState = false) {
   progress.hasSeenGuide = true;
   saveProgress(progress);
   guideModal.classList.remove('open');
+  if (!fromPopState && history.state?.guide) {
+    history.replaceState({ view: currentView }, '');
+  }
 }
+
+window.addEventListener('popstate', (e) => {
+  if (guideModal.classList.contains('open')) {
+    closeGuide(true);
+    return;
+  }
+  const target = e.state?.view;
+  if (currentView !== 'home') {
+    session = null;
+    el.stageCard.classList.remove('fever');
+    stopSong(false);
+    if (target === 'song' || target === 'mix' || target === 'collection' || target === 'magic') {
+      if (target === 'song') renderSongUI();
+      else if (target === 'mix') renderMixSetup();
+      else if (target === 'collection') renderPlayground();
+      else if (target === 'magic') renderMagicUI();
+      showView(target, false);
+    } else {
+      renderHome();
+      showView('home', false);
+    }
+  }
+});
 
 document.getElementById('btn-open-guide').addEventListener('click', () => {
   playTap(progress.settings.sfx);
@@ -1518,8 +1542,7 @@ document.getElementById('btn-open-magic').addEventListener('click', () => {
 
 document.getElementById('btn-magic-back').addEventListener('click', () => {
   playTap(progress.settings.sfx);
-  renderHome();
-  showView('home');
+  goHomeFromUi();
 });
 
 el.btnMagicFree.addEventListener('click', () => {
