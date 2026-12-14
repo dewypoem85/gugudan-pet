@@ -10,6 +10,7 @@ import {
   getLogicTip,
   getPetLevelInfo,
   generateChoices,
+  numberToKoreanSino,
   loadProgress,
   saveProgress
 } from './data.js';
@@ -62,7 +63,8 @@ const views = {
   result: document.getElementById('view-result'),
   collection: document.getElementById('view-collection'),
   song: document.getElementById('view-song'),
-  magic: document.getElementById('view-magic')
+  magic: document.getElementById('view-magic'),
+  balloon: document.getElementById('view-balloon')
 };
 
 const el = {
@@ -155,7 +157,7 @@ const el = {
 };
 
 let currentView = 'home';
-const bgmAudio = typeof Audio !== 'undefined' ? new Audio('./songs/bgm.mp3?v=18') : null;
+const bgmAudio = typeof Audio !== 'undefined' ? new Audio('./songs/bgm.mp3?v=20') : null;
 let bgmUnlocked = false;
 
 if (bgmAudio) {
@@ -199,6 +201,9 @@ function persistProgress() {
 }
 
 function showView(name, pushHistory = true) {
+  if (name !== 'balloon' && typeof stopBalloonGame === 'function') {
+    stopBalloonGame();
+  }
   if (name !== 'song') {
     stopSong(false);
     if (el.songYtIframe && el.songYtIframe.src) {
@@ -1345,8 +1350,8 @@ function startSong() {
   lastSongBeatKey = '';
 
   if (songState.mode === 'sing' && songAudio) {
-    const targetSrc = `./songs/dan${songState.dan}.mp3?v=18`;
-    if (!songAudio.src.endsWith(`songs/dan${songState.dan}.mp3?v=18`)) {
+    const targetSrc = `./songs/dan${songState.dan}.mp3?v=20`;
+    if (!songAudio.src.endsWith(`songs/dan${songState.dan}.mp3?v=20`)) {
       songAudio.src = targetSrc;
     }
     songAudio.playbackRate = TEMPO_RATE[songState.tempo];
@@ -1652,8 +1657,9 @@ window.addEventListener('popstate', (e) => {
     session = null;
     el.stageCard.classList.remove('fever');
     stopSong(false);
-    if (target === 'song' || target === 'mix' || target === 'collection' || target === 'magic') {
+    if (target === 'song' || target === 'mix' || target === 'collection' || target === 'magic' || target === 'balloon') {
       if (target === 'song') renderSongUI();
+      else if (target === 'balloon') renderBalloonSetup();
       else if (target === 'mix') renderMixSetup();
       else if (target === 'collection') renderPlayground();
       else if (target === 'magic') renderMagicUI();
@@ -1720,6 +1726,396 @@ el.btnMagicQuiz.addEventListener('click', () => {
   playTap(progress.settings.sfx);
   magicState.mode = 'quiz';
   nextMagicQuiz();
+});
+
+/* =========================================================
+   🎈 BALLOON POP MINI GAME
+   ========================================================= */
+const BALLOON_TIME_SEC = 60;
+const BALLOON_MAX_HEARTS = 3;
+const BALLOON_COLORS = ['#FF6B9A', '#48B5FF', '#38C976', '#FFC93C', '#8B72FF', '#FF8A4C'];
+const BALLOON_LANES = [14, 38, 62, 86]; // left % of each lane
+
+const balloonEl = {
+  bestLabel: document.getElementById('balloon-best-label'),
+  setup: document.getElementById('balloon-setup'),
+  play: document.getElementById('balloon-play'),
+  result: document.getElementById('balloon-result'),
+  danChips: document.getElementById('balloon-dan-chips'),
+  score: document.getElementById('balloon-score'),
+  hearts: document.getElementById('balloon-hearts'),
+  time: document.getElementById('balloon-time'),
+  pet: document.getElementById('balloon-pet'),
+  equation: document.getElementById('balloon-equation'),
+  reading: document.getElementById('balloon-reading'),
+  modeTabs: document.querySelectorAll('[data-bmode]'),
+  combo: document.getElementById('balloon-combo'),
+  sky: document.getElementById('balloon-sky'),
+  resultBadge: document.getElementById('balloon-result-badge'),
+  resultTitle: document.getElementById('balloon-result-title'),
+  resultScore: document.getElementById('balloon-result-score'),
+  resultPopped: document.getElementById('balloon-result-popped'),
+  resultCandies: document.getElementById('balloon-result-candies'),
+  reviewBox: document.getElementById('balloon-review-box'),
+  reviewList: document.getElementById('balloon-review-list')
+};
+
+let selectedBalloonDans = new Set([2, 3, 4, 5]);
+let balloonTextMode = 'hangul'; // 'number' | 'hangul' | 'mix'
+let balloonGame = null;
+
+function renderBalloonSetup() {
+  stopBalloonGame();
+  balloonEl.bestLabel.textContent = String(progress.balloonBestScore || 0);
+  balloonEl.setup.style.display = '';
+  balloonEl.play.style.display = 'none';
+  balloonEl.result.style.display = 'none';
+  balloonEl.modeTabs.forEach((tab) => {
+    tab.classList.toggle('active', tab.dataset.bmode === balloonTextMode);
+  });
+  balloonEl.danChips.innerHTML = '';
+  [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach((dan) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `dan-chip ${selectedBalloonDans.has(dan) ? 'selected' : ''}`;
+    btn.textContent = `${dan}단`;
+    btn.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      if (selectedBalloonDans.has(dan)) {
+        if (selectedBalloonDans.size > 1) selectedBalloonDans.delete(dan);
+      } else {
+        selectedBalloonDans.add(dan);
+      }
+      renderBalloonSetup();
+    });
+    balloonEl.danChips.appendChild(btn);
+  });
+}
+
+function stopBalloonGame() {
+  if (!balloonGame) return;
+  balloonGame.running = false;
+  if (balloonGame.rafId) cancelAnimationFrame(balloonGame.rafId);
+  clearTimeout(balloonGame.nextTimer);
+  balloonEl.sky.innerHTML = '';
+  balloonGame = null;
+}
+
+function startBalloonGame() {
+  stopBalloonGame();
+  unlockAudio();
+  balloonGame = {
+    running: true,
+    dans: [...selectedBalloonDans],
+    score: 0,
+    popped: 0,
+    combo: 0,
+    hearts: BALLOON_MAX_HEARTS,
+    timeLeft: BALLOON_TIME_SEC,
+    lastTs: 0,
+    rafId: null,
+    nextTimer: null,
+    question: null,
+    balloons: [],
+    locked: true,
+    lastKey: '',
+    mistakes: new Map()
+  };
+  balloonEl.setup.style.display = 'none';
+  balloonEl.result.style.display = 'none';
+  balloonEl.play.style.display = '';
+  updateBalloonHud();
+  nextBalloonQuestion();
+  balloonGame.rafId = requestAnimationFrame(balloonTick);
+}
+
+function updateBalloonHud() {
+  const g = balloonGame;
+  if (!g) return;
+  balloonEl.score.textContent = String(g.score);
+  balloonEl.time.textContent = String(Math.max(0, Math.ceil(g.timeLeft)));
+  balloonEl.hearts.textContent =
+    '❤️'.repeat(Math.max(0, g.hearts)) + '🤍'.repeat(Math.max(0, BALLOON_MAX_HEARTS - g.hearts));
+  balloonEl.combo.textContent = `🔥 ${g.combo}콤보`;
+  balloonEl.combo.classList.toggle('show', g.combo >= 2);
+  balloonEl.time.parentElement.classList.toggle('hurry', g.timeLeft <= 10);
+}
+
+function balloonSpeed() {
+  // px per second: speeds up gently as the score rises
+  const g = balloonGame;
+  return Math.min(48 + g.popped * 3.2, 130);
+}
+
+function nextBalloonQuestion() {
+  const g = balloonGame;
+  if (!g || !g.running) return;
+  balloonEl.sky.innerHTML = '';
+  g.balloons = [];
+
+  let dan;
+  let b;
+  let guard = 0;
+  do {
+    dan = g.dans[Math.floor(Math.random() * g.dans.length)];
+    b = 1 + Math.floor(Math.random() * 9);
+    guard++;
+  } while (`${dan}x${b}` === g.lastKey && guard < 10);
+  g.lastKey = `${dan}x${b}`;
+  g.question = { dan, b, ans: dan * b };
+
+  const info = TABLE_MAP[dan];
+  balloonEl.pet.src = info.petIcon;
+  balloonEl.pet.alt = info.petName;
+  balloonEl.equation.textContent = `${dan} × ${b} = ?`;
+  balloonEl.equation.classList.remove('reveal');
+  balloonEl.reading.textContent = getGugudanPromptSpeech(dan, b);
+  balloonEl.reading.classList.remove('chant', 'miss');
+  const useHangul =
+    balloonTextMode === 'hangul' || (balloonTextMode === 'mix' && Math.random() < 0.5);
+  speakKorean(getGugudanPromptSpeech(dan, b), progress.settings.voice, { rate: 1.05 });
+
+  const values = generateChoices(dan, b);
+  const lanes = shuffle([...BALLOON_LANES]);
+  const colors = shuffle([...BALLOON_COLORS]);
+  const skyH = balloonEl.sky.clientHeight || 360;
+  const base = balloonSpeed();
+
+  values.forEach((value, i) => {
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.className = useHangul ? 'balloon hangul' : 'balloon';
+    const label = useHangul ? numberToKoreanSino(value) : String(value);
+    node.style.left = `${lanes[i]}%`;
+    node.style.setProperty('--balloon-color', colors[i]);
+    node.innerHTML = `<span class="balloon-num">${label}</span><span class="balloon-string" aria-hidden="true"></span>`;
+    node.setAttribute('aria-label', `${label} 풍선`);
+    const balloon = {
+      node,
+      value,
+      // start below the sky, staggered so they don't rise in a straight line
+      y: -110 - Math.random() * skyH * 0.35,
+      speed: base * (0.85 + Math.random() * 0.3),
+      wobble: Math.random() * Math.PI * 2,
+      popped: false
+    };
+    node.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handleBalloonTap(balloon);
+    });
+    g.balloons.push(balloon);
+    balloonEl.sky.appendChild(node);
+  });
+  g.locked = false;
+}
+
+function balloonTick(ts) {
+  const g = balloonGame;
+  if (!g || !g.running) return;
+  if (!g.lastTs) g.lastTs = ts;
+  const dt = Math.min((ts - g.lastTs) / 1000, 0.1);
+  g.lastTs = ts;
+
+  // the clock pauses while the answer chant is shown, so learning time is free
+  if (!g.locked) g.timeLeft -= dt;
+  if (g.timeLeft <= 0) {
+    g.timeLeft = 0;
+    updateBalloonHud();
+    finishBalloonGame('time');
+    return;
+  }
+
+  const skyH = balloonEl.sky.clientHeight || 360;
+  g.balloons.forEach((bl) => {
+    if (bl.popped) return;
+    bl.y += bl.speed * dt;
+    bl.wobble += dt * 2.2;
+    const sway = Math.sin(bl.wobble) * 6;
+    bl.node.style.transform = `translate(calc(-50% + ${sway}px), ${-bl.y}px)`;
+  });
+
+  if (!g.locked) {
+    const target = g.balloons.find((bl) => bl.value === g.question.ans);
+    if (target && target.y > skyH + 10) {
+      missBalloonQuestion();
+    }
+  }
+
+  updateBalloonHud();
+  g.rafId = requestAnimationFrame(balloonTick);
+}
+
+function recordBalloonMistake() {
+  const g = balloonGame;
+  const { dan, b, ans } = g.question;
+  g.mistakes.set(`${dan}x${b}`, { dan, b, ans });
+}
+
+function loseBalloonHeart() {
+  const g = balloonGame;
+  g.hearts -= 1;
+  g.combo = 0;
+  balloonEl.hearts.classList.remove('shake');
+  void balloonEl.hearts.offsetWidth;
+  balloonEl.hearts.classList.add('shake');
+  updateBalloonHud();
+  if (g.hearts <= 0) {
+    g.locked = true;
+    clearTimeout(g.nextTimer);
+    g.nextTimer = setTimeout(() => finishBalloonGame('hearts'), 900);
+    return true;
+  }
+  return false;
+}
+
+function revealBalloonAnswer(missed = false) {
+  const { dan, b, ans } = balloonGame.question;
+  balloonEl.equation.textContent = `${dan} × ${b} = ${ans}`;
+  balloonEl.equation.classList.add('reveal');
+  const chant = getGugudanChant(dan, b);
+  balloonEl.reading.textContent = missed ? `${chant}! 같이 읽어 보자` : `${chant}!`;
+  balloonEl.reading.classList.add('chant');
+  balloonEl.reading.classList.toggle('miss', missed);
+  speakKorean(chant, progress.settings.voice, { rate: 0.95 });
+}
+
+function topicParticle(word) {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  return code >= 0 && code < 11172 && code % 28 !== 0 ? '은' : '는';
+}
+
+function balloonChantDelay(base) {
+  // leave room for the voice to finish the chant before the next question
+  return progress.settings.voice ? Math.max(base, 1600) : base;
+}
+
+function missBalloonQuestion() {
+  const g = balloonGame;
+  g.locked = true;
+  playWrong(progress.settings.sfx);
+  recordBalloonMistake();
+  revealBalloonAnswer(true);
+  const over = loseBalloonHeart();
+  if (!over) {
+    g.nextTimer = setTimeout(nextBalloonQuestion, balloonChantDelay(1400));
+  }
+}
+
+function handleBalloonTap(balloon) {
+  const g = balloonGame;
+  if (!g || !g.running || g.locked || balloon.popped) return;
+
+  if (balloon.value === g.question.ans) {
+    g.locked = true;
+    balloon.popped = true;
+    balloon.node.classList.add('pop');
+    g.combo += 1;
+    g.popped += 1;
+    g.score += 10 + Math.min(g.combo - 1, 5) * 2;
+    playCorrect(g.combo, progress.settings.sfx);
+    revealBalloonAnswer();
+    spawnConfetti(g.combo >= 5 ? ['🎈', '🔥', '⭐', 'HACHI'] : ['🎈', '⭐', '✨', '💛']);
+    g.balloons.forEach((bl) => {
+      if (!bl.popped) bl.node.classList.add('fade');
+    });
+    updateBalloonHud();
+    g.nextTimer = setTimeout(nextBalloonQuestion, balloonChantDelay(900));
+  } else {
+    balloon.popped = true;
+    balloon.node.classList.add('wrong');
+    playWrong(progress.settings.sfx);
+    recordBalloonMistake();
+    const over = loseBalloonHeart();
+    if (over) {
+      revealBalloonAnswer(true);
+    } else {
+      const { dan, b } = g.question;
+      const word = numberToKoreanSino(balloon.value);
+      balloonEl.reading.textContent = `${word}${topicParticle(word)} 아니야! ${getGugudanPromptSpeech(dan, b)}`;
+      balloonEl.reading.classList.add('miss');
+    }
+  }
+}
+
+function finishBalloonGame(reason) {
+  const g = balloonGame;
+  if (!g) return;
+  g.running = false;
+  if (g.rafId) cancelAnimationFrame(g.rafId);
+  clearTimeout(g.nextTimer);
+
+  const earned = Math.floor(g.popped / 2);
+  const isBest = g.score > (progress.balloonBestScore || 0);
+  if (isBest) progress.balloonBestScore = g.score;
+  progress.candies = (Number(progress.candies) || 0) + earned;
+  persistProgress();
+
+  balloonEl.bestLabel.textContent = String(progress.balloonBestScore || 0);
+  balloonEl.resultBadge.style.display = isBest && g.score > 0 ? '' : 'none';
+  balloonEl.resultTitle.textContent = reason === 'time' ? '⏱️ 시간 끝! 잘했어!' : '💔 하트를 다 썼어! 다시 해보자!';
+  balloonEl.resultScore.textContent = `${g.score}점`;
+  balloonEl.resultPopped.textContent = `🎈 ${g.popped}`;
+  balloonEl.resultCandies.innerHTML = `${HACHI_IMG} +${earned}`;
+
+  const mistakes = [...g.mistakes.values()];
+  balloonEl.reviewBox.style.display = mistakes.length ? '' : 'none';
+  balloonEl.reviewList.innerHTML = '';
+  mistakes.forEach((m) => {
+    const pill = document.createElement('span');
+    pill.className = 'review-pill';
+    pill.innerHTML = `${m.dan} × ${m.b} = ${m.ans}<small>${getGugudanChant(m.dan, m.b)}</small>`;
+    pill.addEventListener('click', () => speakKorean(getGugudanChant(m.dan, m.b), progress.settings.voice));
+    balloonEl.reviewList.appendChild(pill);
+  });
+
+  balloonEl.sky.innerHTML = '';
+  balloonEl.play.style.display = 'none';
+  balloonEl.result.style.display = '';
+  if (g.popped > 0) {
+    playFanfare(progress.settings.sfx);
+    spawnConfetti(['🎈', '⭐', 'HACHI', '🎉']);
+  }
+  balloonGame = null;
+}
+
+document.getElementById('btn-open-balloon').addEventListener('click', () => {
+  unlockAudio();
+  playTap(progress.settings.sfx);
+  renderBalloonSetup();
+  showView('balloon');
+});
+
+document.getElementById('btn-balloon-back').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  goHomeFromUi();
+});
+
+balloonEl.modeTabs.forEach((tab) => {
+  tab.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    balloonTextMode = tab.dataset.bmode;
+    renderBalloonSetup();
+  });
+});
+
+document.getElementById('btn-balloon-start').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  startBalloonGame();
+});
+
+document.getElementById('btn-balloon-retry').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  startBalloonGame();
+});
+
+document.getElementById('btn-balloon-setup').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  renderBalloonSetup();
+});
+
+document.addEventListener('visibilitychange', () => {
+  // Pause-friendly: skip the hidden gap instead of letting balloons jump
+  if (balloonGame && !document.hidden) balloonGame.lastTs = 0;
 });
 
 if ('serviceWorker' in navigator) {

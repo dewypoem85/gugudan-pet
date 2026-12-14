@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=18" />
+  <link rel="stylesheet" href="./styles.css?v=20" />
 </head>
 <body>
   <div class="app-shell">
@@ -87,6 +87,10 @@
         <button id="btn-open-song" class="btn-chunky pink" type="button">🎵 리듬 노래방</button>
         <button id="btn-open-magic" class="btn-chunky amber" type="button">🖐️ 9단 손가락 마법</button>
       </div>
+
+      <button id="btn-open-balloon" class="btn-chunky secondary balloon-home-btn" type="button">
+        🎈 구구단 풍선 팡! <small>정답 풍선을 터뜨려요</small>
+      </button>
 
       <div class="mode-switch-card">
         <div class="mode-tabs" role="tablist" aria-label="놀이 방법 선택">
@@ -373,8 +377,80 @@
         <div id="magic-quiz-choices" class="song-choices" style="display: none; margin-top: 8px;"></div>
       </div>
     </section>
+
+    <!-- 8. BALLOON POP MINI GAME VIEW -->
+    <section id="view-balloon" class="view" aria-label="구구단 풍선 팡">
+      <div class="sub-header">
+        <button id="btn-balloon-back" class="icon-pill-btn" type="button">⬅️ 뒤로</button>
+        <h2>🎈 구구단 풍선 팡</h2>
+        <span class="badge-pill">최고 <span id="balloon-best-label">0</span>점</span>
+      </div>
+
+      <!-- Setup -->
+      <div id="balloon-setup" class="balloon-setup">
+        <div class="mix-card">
+          <p class="balloon-howto">
+            🎈 문제의 <strong>정답 풍선</strong>을 톡! 터뜨려요.<br />
+            ❤️ 틀린 풍선을 누르거나 정답 풍선을 놓치면 하트가 줄어요.<br />
+            ⏱️ 60초 동안 몇 개나 터뜨릴 수 있을까?<br />
+            🗣️ 맞히면 <strong>"삼 사 십이!"</strong>처럼 구구단을 한글로 읽어줘요.
+          </p>
+          <p class="section-label"><span>풍선에 쓸 글자</span></p>
+          <div class="mode-tabs mode-tabs-3 balloon-mode-tabs" role="tablist" aria-label="풍선 글자 고르기">
+            <button class="mode-tab" type="button" data-bmode="number"><span>🔢 숫자</span><small>12</small></button>
+            <button class="mode-tab" type="button" data-bmode="hangul"><span>가 한글</span><small>십이</small></button>
+            <button class="mode-tab" type="button" data-bmode="mix"><span>🔀 섞어서</span><small>12 / 십이</small></button>
+          </div>
+          <p class="section-label"><span>도전할 단 고르기 (1개 이상)</span></p>
+          <div id="balloon-dan-chips" class="dan-chips"></div>
+        </div>
+        <button id="btn-balloon-start" class="btn-chunky green" type="button" style="width:100%; padding: 15px;">
+          🚀 풍선 팡 시작!
+        </button>
+      </div>
+
+      <!-- Play -->
+      <div id="balloon-play" class="balloon-play" style="display: none;">
+        <div class="balloon-hud">
+          <span class="badge-pill">⭐ <span id="balloon-score">0</span></span>
+          <span id="balloon-hearts" class="balloon-hearts">❤️❤️❤️</span>
+          <span class="badge-pill">⏱️ <span id="balloon-time">60</span></span>
+        </div>
+        <div class="balloon-question">
+          <img id="balloon-pet" class="balloon-pet" src="./icons/hachiware.svg" alt="" />
+          <div class="balloon-eq-col">
+            <div id="balloon-equation" class="balloon-equation">2 × 3 = ?</div>
+            <div id="balloon-reading" class="balloon-reading">이 삼은?</div>
+          </div>
+          <span id="balloon-combo" class="badge-pill combo">🔥 2콤보</span>
+        </div>
+        <div id="balloon-sky" class="balloon-sky" aria-live="polite"></div>
+      </div>
+
+      <!-- Result -->
+      <div id="balloon-result" class="balloon-result" style="display: none;">
+        <div class="result-card">
+          <div id="balloon-result-badge" class="new-pet-badge" style="display:none;">🏆 최고 기록 갱신!</div>
+          <div style="font-size: 3rem;">🎈</div>
+          <h2 id="balloon-result-title" style="margin: 4px 0;">풍선 팡 끝!</h2>
+          <div class="stats-row stats-row-3">
+            <div class="stat-box"><span>점수</span><strong id="balloon-result-score">0</strong></div>
+            <div class="stat-box"><span>터뜨린 풍선</span><strong id="balloon-result-popped">0</strong></div>
+            <div class="stat-box"><span>모은 하치와레</span><strong id="balloon-result-candies">+0</strong></div>
+          </div>
+        </div>
+        <div id="balloon-review-box" class="review-box" style="display: none;">
+          <div class="section-label" style="margin-bottom: 4px;"><span>📌 한 번 더 기억해 보자!</span></div>
+          <div id="balloon-review-list" class="review-list"></div>
+        </div>
+        <div class="result-actions">
+          <button id="btn-balloon-retry" class="btn-chunky" type="button">🔄 다시 하기</button>
+          <button id="btn-balloon-setup" class="btn-chunky cream" type="button">⚙️ 단 바꾸기</button>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <script type="module" src="./app.js?v=18"></script>
+  <script type="module" src="./app.js?v=20"></script>
 </body>
 </html>
