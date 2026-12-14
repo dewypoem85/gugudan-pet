@@ -184,6 +184,20 @@ if (!history.state || !history.state.view) {
   history.replaceState({ view: 'home' }, '');
 }
 
+function syncCandyDisplays() {
+  const val = String(Number(progress.candies) || 0);
+  if (el.totalCandies) el.totalCandies.textContent = val;
+  if (el.playgroundCandies) el.playgroundCandies.textContent = val;
+  if (el.songCandies) el.songCandies.textContent = val;
+  if (el.magicCandies) el.magicCandies.textContent = val;
+}
+
+function persistProgress() {
+  progress.candies = Math.max(0, Number(progress.candies) || 0);
+  persistProgress();
+  syncCandyDisplays();
+}
+
 function showView(name, pushHistory = true) {
   if (name !== 'song') {
     stopSong(false);
@@ -195,6 +209,7 @@ function showView(name, pushHistory = true) {
   Object.entries(views).forEach(([key, node]) => {
     node.classList.toggle('active', key === name);
   });
+  syncCandyDisplays();
   syncBgmState();
   if (pushHistory && name !== 'home' && history.state?.view !== name) {
     history.pushState({ view: name }, '');
@@ -557,7 +572,7 @@ function handleAnswer(value, clickedBtn = null) {
     const candyGain = isFeverNow ? 4 : 2;
     session.earnedCandies += candyGain;
     progress.candies += candyGain;
-    saveProgress(progress);
+    persistProgress();
 
     if (clickedBtn) clickedBtn.classList.add('correct-flash');
     if (session.mode !== 'jump' && session.combo === 3) {
@@ -668,12 +683,12 @@ function finishSession() {
       progress.rescuedPets.push(finished.dan);
       isNewPet = true;
     }
-    saveProgress(progress);
+    persistProgress();
   } else if (finished.mode === 'mix') {
     const score = finished.firstTryCorrect * 10;
     if (score > (progress.mixBestScore || 0)) {
       progress.mixBestScore = score;
-      saveProgress(progress);
+      persistProgress();
     }
   }
 
@@ -812,7 +827,7 @@ function renderPlayground(customSpeech = null) {
       const prevLv = getPetLevelInfo(progress.petLevels[pet.dan] || 0).level;
       progress.candies -= 5;
       progress.petLevels[pet.dan] = (progress.petLevels[pet.dan] || 0) + 1;
-      saveProgress(progress);
+      persistProgress();
       const nextLv = getPetLevelInfo(progress.petLevels[pet.dan]).level;
 
       if (nextLv > prevLv) {
@@ -846,7 +861,7 @@ function renderPlayground(customSpeech = null) {
         if (owned) {
           playTap(progress.settings.sfx);
           progress.equippedAccessory[pet.dan] = isActive ? 'none' : acc.id;
-          saveProgress(progress);
+          persistProgress();
           renderPlayground(
             progress.equippedAccessory[pet.dan] === 'none'
               ? `${pet.petName}: 깔끔한 기본 모습도 귀엽지?`
@@ -861,7 +876,7 @@ function renderPlayground(customSpeech = null) {
           progress.candies -= acc.cost;
           progress.ownedAccessories.push(acc.id);
           progress.equippedAccessory[pet.dan] = acc.id;
-          saveProgress(progress);
+          persistProgress();
           playFanfare(progress.settings.sfx);
           spawnConfetti([acc.emoji, '✨', '🎉']);
           renderPlayground(`${acc.emoji} ${acc.name} 선물 고마워! 정말 멋지지?`);
@@ -916,7 +931,7 @@ document.addEventListener('pointerdown', () => {
 
 el.btnToggleSfx.addEventListener('click', () => {
   progress.settings.sfx = !progress.settings.sfx;
-  saveProgress(progress);
+  persistProgress();
   updateAudioButtons();
   syncBgmState();
   playTap(progress.settings.sfx);
@@ -924,7 +939,7 @@ el.btnToggleSfx.addEventListener('click', () => {
 
 el.btnToggleVoice.addEventListener('click', () => {
   progress.settings.voice = !progress.settings.voice;
-  saveProgress(progress);
+  persistProgress();
   updateAudioButtons();
   playTap(progress.settings.sfx);
   if (progress.settings.voice) {
@@ -1003,7 +1018,7 @@ el.btnChestTap.addEventListener('click', () => {
     chestState.opened = true;
     chestState.bonus = 10 + Math.floor(Math.random() * 11);
     progress.candies += chestState.bonus;
-    saveProgress(progress);
+    persistProgress();
     playFanfare(progress.settings.sfx);
     spawnConfetti(['HACHI', '💎', '🎉', '⭐']);
     el.btnChestTap.textContent = '🎊';
@@ -1031,7 +1046,7 @@ el.btnToggleInput.addEventListener('click', () => {
   if (!session || session.queue.length === 0) return;
   playTap(progress.settings.sfx);
   progress.settings.inputMode = progress.settings.inputMode === 'choice' ? 'keypad' : 'choice';
-  saveProgress(progress);
+  persistProgress();
   renderInputArea(session.queue[0]);
 });
 
@@ -1206,7 +1221,7 @@ function showSongBlankChoices() {
       if (val === ans) {
         songState.pausedForBlank = false;
         progress.candies += 2;
-        saveProgress(progress);
+        persistProgress();
         playCorrect(2, progress.settings.sfx);
         spawnConfetti(['🎵', 'HACHI', '⭐', '✨']);
 
@@ -1245,7 +1260,7 @@ function showSongBlankChoices() {
 function finishSongLoop() {
   stopSong(false);
   progress.candies += 5;
-  saveProgress(progress);
+  persistProgress();
   playFanfare(progress.settings.sfx);
   spawnConfetti(['🎵', '🎶', 'HACHI', '🎉', '⭐']);
   el.songCandies.textContent = String(progress.candies);
@@ -1508,7 +1523,7 @@ function renderMagicUI() {
             if (val === ans) {
               magicState.quizLocked = true;
               progress.candies += 3;
-              saveProgress(progress);
+              persistProgress();
               playCorrect(3, progress.settings.sfx);
               spawnConfetti(['🖐️', '✨', 'HACHI', '⭐']);
               el.magicCandies.textContent = String(progress.candies);
@@ -1620,7 +1635,7 @@ function openGuide(pushHistory = true) {
 
 function closeGuide(fromPopState = false) {
   progress.hasSeenGuide = true;
-  saveProgress(progress);
+  persistProgress();
   guideModal.classList.remove('open');
   if (!fromPopState && history.state?.guide) {
     history.replaceState({ view: currentView }, '');
