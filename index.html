@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=23" />
+  <link rel="stylesheet" href="./styles.css?v=24" />
 </head>
 <body>
   <div class="app-shell">
@@ -157,6 +157,10 @@
 
       <button id="btn-open-balloon" class="btn-chunky secondary balloon-home-btn" type="button">
         🎈 구구단 풍선 팡! <small>정답 풍선을 터뜨려요</small>
+      </button>
+
+      <button id="btn-open-bridge" class="btn-chunky green balloon-home-btn" type="button">
+        🏃 구구단 징검다리! <small>1분 동안 정답 칸으로 점프해요</small>
       </button>
 
       <div class="mode-switch-card">
@@ -675,8 +679,90 @@
         </div>
       </div>
     </section>
+
+    <!-- 11. STEPPING-STONE BRIDGE RUN GAME VIEW -->
+    <section id="view-bridge" class="view" aria-label="구구단 징검다리">
+      <div class="sub-header" style="margin-bottom: 8px;">
+        <button id="btn-bridge-back" class="icon-pill-btn" type="button">⬅️ 뒤로</button>
+        <h2>🏃 구구단 징검다리</h2>
+        <span class="badge-pill">최고 <span id="bridge-best-label">0</span>칸</span>
+      </div>
+
+      <!-- Setup -->
+      <div id="bridge-setup">
+        <div class="mix-card">
+          <p class="balloon-howto">
+            🏃 <strong>출발점</strong>에서 시작해 정답 징검다리를 톡 눌러 이동해요!<br />
+            ✨ 정답 칸으로 점프하면 바로 다음 문제가 나타나요!<br />
+            ⏱️ <strong>1분(60초)</strong> 동안 몇 칸까지 건너갈 수 있을까요?
+          </p>
+          <p class="section-label"><span>난이도 고르기 (선택지 개수)</span></p>
+          <div class="mode-tabs mode-tabs-3" style="margin-bottom: 12px;">
+            <button class="mode-tab bridge-diff-btn active" type="button" data-bdiff="easy">
+              <span>🐣 쉬움</span><small>답 2개</small>
+            </button>
+            <button class="mode-tab bridge-diff-btn" type="button" data-bdiff="normal">
+              <span>🐰 보통</span><small>답 3개</small>
+            </button>
+            <button class="mode-tab bridge-diff-btn" type="button" data-bdiff="hard">
+              <span>🔥 어려움</span><small>답 4개</small>
+            </button>
+          </div>
+          <p class="section-label"><span>도전할 단 고르기 (1개 이상)</span></p>
+          <div id="bridge-dan-chips" class="dan-chips"></div>
+        </div>
+        <button id="btn-bridge-start" class="btn-chunky green" type="button" style="width:100%; padding: 15px;">
+          🚀 1분 출발!
+        </button>
+      </div>
+
+      <!-- Play -->
+      <div id="bridge-play" class="bridge-play" style="display: none;">
+        <div class="balloon-hud">
+          <span class="badge-pill">🦶 <span id="bridge-steps">0</span>칸</span>
+          <span id="bridge-combo" class="badge-pill combo">🔥 2콤보</span>
+          <span class="badge-pill">⏱️ <span id="bridge-time">60</span>초</span>
+        </div>
+
+        <div class="bridge-question-card">
+          <div id="bridge-equation" class="bridge-equation">2 × 2 = ?</div>
+          <div id="bridge-status" class="bridge-status">정답 징검다리를 눌러 점프해 봐!</div>
+        </div>
+
+        <div id="bridge-stage" class="bridge-stage">
+          <div class="bridge-preview-row">☁️ 다음 징검다리...</div>
+          <div id="bridge-choices-row" class="bridge-choices-row"></div>
+          <div id="bridge-current-stone" class="bridge-current-stone">🚩 출발!</div>
+          <div id="bridge-runner" class="bridge-runner" aria-hidden="true">
+            <img src="./icons/hachiware.svg" alt="" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Result -->
+      <div id="bridge-result" style="display: none;">
+        <div class="result-card">
+          <div id="bridge-result-badge" class="new-pet-badge" style="display:none;">🏆 최고 기록 갱신!</div>
+          <div style="font-size: 3rem;">🏃</div>
+          <h2 style="margin: 4px 0;">1분 징검다리 완료!</h2>
+          <div class="stats-row stats-row-3">
+            <div class="stat-box"><span>이동한 칸</span><strong id="bridge-res-steps">0칸</strong></div>
+            <div class="stat-box"><span>최고 콤보</span><strong id="bridge-res-combo">🔥 0</strong></div>
+            <div class="stat-box"><span>모은 하치와레</span><strong id="bridge-res-candies">+0</strong></div>
+          </div>
+        </div>
+        <div id="bridge-review-box" class="review-box" style="display: none;">
+          <div class="section-label" style="margin-bottom: 4px;"><span>📌 한 번 더 기억해 보자!</span></div>
+          <div id="bridge-review-list" class="review-list"></div>
+        </div>
+        <div class="result-actions">
+          <button id="btn-bridge-retry" class="btn-chunky" type="button">🔄 다시 도전!</button>
+          <button id="btn-bridge-setup" class="btn-chunky cream" type="button">⚙️ 난이도 바꾸기</button>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <script type="module" src="./app.js?v=23"></script>
+  <script type="module" src="./app.js?v=24"></script>
 </body>
 </html>

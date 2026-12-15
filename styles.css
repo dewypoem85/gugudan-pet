@@ -2269,3 +2269,149 @@ button:active {
   justify-content: space-between;
   gap: 8px;
 }
+
+/* STEPPING-STONE BRIDGE RUN GAME */
+#view-bridge {
+  overflow-y: auto;
+}
+
+.bridge-play {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+
+.bridge-question-card {
+  background: #FFFFFF;
+  border: 2px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  padding: 10px 12px;
+  text-align: center;
+  box-shadow: 0 4px 0 rgba(215, 185, 148, 0.3);
+}
+
+.bridge-equation {
+  font-size: 2.25rem;
+  line-height: 1.1;
+  color: var(--text-main);
+}
+
+.bridge-status {
+  font-size: 0.86rem;
+  color: var(--text-sub);
+  margin-top: 3px;
+}
+
+.bridge-stage {
+  position: relative;
+  flex: 1;
+  min-height: 310px;
+  background: linear-gradient(180deg, #E0F2FE 0%, #BAE6FD 52%, #7DD3FC 100%);
+  border: 3px solid #7DD3FC;
+  border-radius: 22px;
+  padding: 12px 10px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  box-shadow: inset 0 0 24px rgba(255, 255, 255, 0.45);
+}
+
+.bridge-preview-row {
+  font-size: 0.84rem;
+  color: #0369A1;
+  background: rgba(255, 255, 255, 0.78);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.bridge-choices-row {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+  z-index: 2;
+}
+
+.bridge-choices-row.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.bridge-choices-row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.bridge-choices-row.cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+.bridge-tile {
+  height: 76px;
+  border-radius: 20px;
+  background: #FFF9ED;
+  border: 3px solid #E5CFAF;
+  color: var(--text-main);
+  font-size: 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 7px 0 #D9B382, 0 10px 14px rgba(14, 116, 144, 0.22);
+}
+
+.bridge-choices-row.cols-4 .bridge-tile {
+  font-size: 1.45rem;
+  height: 70px;
+}
+
+.bridge-tile.correct {
+  background: #DCFCE7;
+  border-color: #22C55E;
+  color: #15803D;
+  box-shadow: 0 7px 0 #16A34A;
+}
+
+.bridge-tile.wrong {
+  background: #FFE4E6;
+  border-color: #FB7185;
+  color: #BE123C;
+  opacity: 0.48;
+  box-shadow: 0 3px 0 #F43F5E;
+  animation: gentleShake 0.35s ease;
+}
+
+.bridge-current-stone {
+  min-width: 144px;
+  height: 54px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  border: 3px solid #F59E0B;
+  color: #92400E;
+  font-size: 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 5px 0 #D97706;
+  z-index: 2;
+}
+
+.bridge-runner {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 5;
+  transition: left 0.32s cubic-bezier(0.22, 1, 0.36, 1), top 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 5px 4px rgba(0, 0, 0, 0.22));
+}
+
+.bridge-runner.hop {
+  animation: bridgeHop 0.34s ease-out;
+}
+
+.bridge-runner img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+@keyframes bridgeHop {
+  0% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -78%) scale(1.18); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
