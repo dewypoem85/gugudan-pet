@@ -1749,3 +1749,242 @@ button:active {
   font-size: 0.78rem;
   opacity: 0.8;
 }
+
+/* MAIN LANDING PAGE */
+.landing-hero {
+  background: #FFFFFF;
+  border: 2px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  padding: 16px 14px;
+  text-align: center;
+  margin-bottom: 14px;
+  box-shadow: 0 5px 0 rgba(215, 185, 148, 0.35);
+}
+
+.landing-pets {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.landing-pet-img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+  animation: petBounce 2.2s ease-in-out infinite;
+}
+
+.landing-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.landing-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 14px;
+  border-radius: 22px;
+  text-align: left;
+  border: 2px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.1);
+}
+
+.landing-card:active {
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.1);
+}
+
+.landing-card.gugudan {
+  background: linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%);
+}
+
+.landing-card.english {
+  background: linear-gradient(135deg, #E0F2FE 0%, #BAE6FD 100%);
+}
+
+.landing-card-icon {
+  font-size: 2.5rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.landing-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.landing-card-body strong {
+  display: block;
+  font-size: 1.25rem;
+  color: var(--text-main);
+}
+
+.landing-card-body small {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-sub);
+  margin: 2px 0 6px;
+}
+
+.landing-stats {
+  display: flex;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: #4B5563;
+}
+
+.landing-arrow {
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+
+/* ENGLISH BOOK READER */
+.eng-capture-card {
+  background: #FFFFFF;
+  border: 2px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  padding: 10px;
+  margin-bottom: 10px;
+  box-shadow: 0 4px 0 rgba(215, 185, 148, 0.3);
+}
+
+.eng-capture-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.eng-ocr-status {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: #F0F9FF;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  color: #0369A1;
+}
+
+.eng-input-panel {
+  margin-top: 8px;
+}
+
+.eng-samples {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.eng-textarea {
+  width: 100%;
+  border: 2px solid var(--border-soft);
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  resize: vertical;
+  margin-bottom: 8px;
+  user-select: text;
+  color: var(--text-main);
+  background: #FFFDF9;
+}
+
+.eng-analysis-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.eng-read-controls {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.eng-sentences-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.eng-sentence-card {
+  background: #FFFFFF;
+  border: 2px solid var(--border-soft);
+  border-radius: 16px;
+  padding: 9px 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.eng-sentence-card.reading {
+  border-color: #38BDF8;
+  background: #F0F9FF;
+}
+
+.eng-words-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex: 1;
+}
+
+.eng-word-btn {
+  background: #FFF9ED;
+  border: 1.5px solid #EAD6BA;
+  border-radius: 8px;
+  padding: 3px 7px;
+  font-size: 0.98rem;
+  color: var(--text-main);
+}
+
+.eng-word-btn.selected {
+  background: #FEF08A;
+  border-color: #EAB308;
+  color: #854D0E;
+}
+
+.eng-word-card {
+  background: #FEF9C3;
+  border: 2px solid #FACC15;
+  border-radius: 16px;
+  padding: 10px 12px;
+  margin-top: 6px;
+  box-shadow: 0 4px 0 #EAB308;
+}
+
+.eng-word-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.eng-word-title {
+  font-size: 1.25rem;
+  color: #854D0E;
+  margin-right: 8px;
+}
+
+.eng-word-meaning {
+  font-size: 1rem;
+  color: #1E40AF;
+  background: #DBEAFE;
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+
+.eng-saved-chip {
+  background: #E0F2FE;
+  border: 1.5px solid #7DD3FC;
+  color: #0369A1;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}

@@ -15,6 +15,15 @@ import {
   saveProgress
 } from './data.js';
 import {
+  SAMPLE_STORIES,
+  extractTextFromImage,
+  cleanWordToken,
+  analyzeEnglishText,
+  speakEnglish,
+  stopEnglishSpeech,
+  lookupWordMeaning
+} from './english.js';
+import {
   unlockAudio,
   playTap,
   playCorrect,
@@ -57,6 +66,7 @@ const magicState = {
 };
 
 const views = {
+  landing: document.getElementById('view-landing'),
   home: document.getElementById('view-home'),
   mix: document.getElementById('view-mix'),
   play: document.getElementById('view-play'),
@@ -64,10 +74,17 @@ const views = {
   collection: document.getElementById('view-collection'),
   song: document.getElementById('view-song'),
   magic: document.getElementById('view-magic'),
-  balloon: document.getElementById('view-balloon')
+  balloon: document.getElementById('view-balloon'),
+  english: document.getElementById('view-english')
 };
 
 const el = {
+  landingCandies: document.getElementById('landing-candies'),
+  landingStars: document.getElementById('landing-stars'),
+  landingPets: document.getElementById('landing-pets'),
+  landingWords: document.getElementById('landing-words'),
+  btnLandingSfx: document.getElementById('btn-landing-sfx'),
+
   totalStars: document.getElementById('total-stars'),
   totalCandies: document.getElementById('total-candies'),
   petCount: document.getElementById('pet-count'),
@@ -156,7 +173,7 @@ const el = {
   magicQuizChoices: document.getElementById('magic-quiz-choices')
 };
 
-let currentView = 'home';
+let currentView = 'landing';
 const bgmAudio = typeof Audio !== 'undefined' ? new Audio('./songs/bgm.mp3?v=20') : null;
 let bgmUnlocked = false;
 
@@ -168,7 +185,12 @@ if (bgmAudio) {
 
 function syncBgmState() {
   if (!bgmAudio) return;
-  const shouldPlay = bgmUnlocked && progress.settings.sfx && currentView !== 'song' && !document.hidden;
+  const shouldPlay =
+    bgmUnlocked &&
+    progress.settings.sfx &&
+    currentView !== 'song' &&
+    currentView !== 'english' &&
+    !document.hidden;
   if (shouldPlay) {
     if (bgmAudio.paused) {
       bgmAudio.play().catch(() => {});
@@ -183,15 +205,18 @@ if (typeof document !== 'undefined') {
 }
 
 if (!history.state || !history.state.view) {
-  history.replaceState({ view: 'home' }, '');
+  history.replaceState({ view: 'landing' }, '');
 }
 
 function syncCandyDisplays() {
   const val = String(Number(progress.candies) || 0);
+  if (el.landingCandies) el.landingCandies.textContent = val;
   if (el.totalCandies) el.totalCandies.textContent = val;
   if (el.playgroundCandies) el.playgroundCandies.textContent = val;
   if (el.songCandies) el.songCandies.textContent = val;
   if (el.magicCandies) el.magicCandies.textContent = val;
+  const engC = document.getElementById('eng-candies');
+  if (engC) engC.textContent = val;
 }
 
 function persistProgress() {
@@ -210,14 +235,42 @@ function showView(name, pushHistory = true) {
       el.songYtIframe.src = '';
     }
   }
+  if (name !== 'english') {
+    stopEnglishSpeech();
+    if (typeof engState !== 'undefined') engState.readingAll = false;
+  }
   currentView = name;
   Object.entries(views).forEach(([key, node]) => {
     node.classList.toggle('active', key === name);
   });
   syncCandyDisplays();
   syncBgmState();
-  if (pushHistory && name !== 'home' && history.state?.view !== name) {
+  if (pushHistory && name !== 'landing' && history.state?.view !== name) {
     history.pushState({ view: name }, '');
+  }
+}
+
+function renderLanding() {
+  const totalStars = Object.values(progress.starsByDan).reduce((a, b) => a + (Number(b) || 0), 0);
+  if (el.landingCandies) el.landingCandies.textContent = String(progress.candies);
+  if (el.landingStars) el.landingStars.textContent = String(totalStars);
+  if (el.landingPets) el.landingPets.textContent = String(progress.rescuedPets.length);
+  if (el.landingWords) el.landingWords.textContent = String((progress.savedEnglishWords || []).length);
+  if (el.btnLandingSfx) {
+    el.btnLandingSfx.textContent = progress.settings.sfx ? '🔊' : '🔇';
+    el.btnLandingSfx.classList.toggle('off', !progress.settings.sfx);
+  }
+}
+
+function goLandingFromUi() {
+  session = null;
+  el.stageCard.classList.remove('fever');
+  stopSong(false);
+  stopEnglishSpeech();
+  renderLanding();
+  showView('landing', false);
+  if (history.state && history.state.view !== 'landing') {
+    history.replaceState({ view: 'landing' }, '');
   }
 }
 
@@ -1653,20 +1706,22 @@ window.addEventListener('popstate', (e) => {
     return;
   }
   const target = e.state?.view;
-  if (currentView !== 'home') {
+  if (currentView !== 'landing') {
     session = null;
     el.stageCard.classList.remove('fever');
     stopSong(false);
-    if (target === 'song' || target === 'mix' || target === 'collection' || target === 'magic' || target === 'balloon') {
-      if (target === 'song') renderSongUI();
+    stopEnglishSpeech();
+    if (target === 'home' || target === 'song' || target === 'mix' || target === 'collection' || target === 'magic' || target === 'balloon') {
+      if (target === 'home') renderHome();
+      else if (target === 'song') renderSongUI();
       else if (target === 'balloon') renderBalloonSetup();
       else if (target === 'mix') renderMixSetup();
       else if (target === 'collection') renderPlayground();
       else if (target === 'magic') renderMagicUI();
       showView(target, false);
     } else {
-      renderHome();
-      showView('home', false);
+      renderLanding();
+      showView('landing', false);
     }
   }
 });
@@ -2118,13 +2173,303 @@ document.addEventListener('visibilitychange', () => {
   if (balloonGame && !document.hidden) balloonGame.lastTs = 0;
 });
 
+// ==================== ENGLISH BOOK READER ====================
+const engState = {
+  analysis: null,
+  slow: true,
+  readingAll: false,
+  selectedWord: '',
+  selectedMeaning: ''
+};
+
+const engEl = {
+  fileInput: document.getElementById('eng-file-input'),
+  ocrStatus: document.getElementById('eng-ocr-status'),
+  ocrMsg: document.getElementById('eng-ocr-msg'),
+  ocrFill: document.getElementById('eng-ocr-fill'),
+  inputPanel: document.getElementById('eng-input-panel'),
+  textarea: document.getElementById('eng-textarea'),
+  readerPanel: document.getElementById('eng-reader-panel'),
+  analysisBar: document.getElementById('eng-analysis-bar'),
+  btnReadAll: document.getElementById('btn-eng-read-all'),
+  btnSpeed: document.getElementById('btn-eng-speed'),
+  sentencesList: document.getElementById('eng-sentences-list'),
+  wordCard: document.getElementById('eng-word-card'),
+  wordTitle: document.getElementById('eng-word-title'),
+  wordMeaning: document.getElementById('eng-word-meaning'),
+  savedBox: document.getElementById('eng-saved-box'),
+  savedList: document.getElementById('eng-saved-list')
+};
+
+function renderSavedEnglishWords() {
+  const list = progress.savedEnglishWords || [];
+  if (list.length === 0) {
+    engEl.savedBox.style.display = 'none';
+    engEl.savedList.innerHTML = '';
+    return;
+  }
+  engEl.savedBox.style.display = 'block';
+  engEl.savedList.innerHTML = '';
+  list.forEach((item) => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'eng-saved-chip';
+    chip.textContent = `${item.word} (${item.meaning}) 🔊`;
+    chip.addEventListener('click', () => {
+      speakEnglish(item.word, { rate: engState.slow ? 0.72 : 0.88 });
+    });
+    engEl.savedList.appendChild(chip);
+  });
+}
+
+async function handleWordTap(rawToken, btnNode) {
+  const word = cleanWordToken(rawToken);
+  if (!word) return;
+
+  document.querySelectorAll('.eng-word-btn.selected').forEach((n) => n.classList.remove('selected'));
+  if (btnNode) btnNode.classList.add('selected');
+
+  engState.readingAll = false;
+  engEl.btnReadAll.textContent = '🔊 전체 읽어주기';
+  speakEnglish(word, { rate: engState.slow ? 0.72 : 0.86 });
+
+  engState.selectedWord = word;
+  engState.selectedMeaning = '뜻 찾는 중...';
+  engEl.wordTitle.textContent = word;
+  engEl.wordMeaning.textContent = '뜻 찾는 중...';
+  engEl.wordCard.style.display = 'block';
+
+  const meaning = await lookupWordMeaning(word);
+  if (engState.selectedWord === word) {
+    engState.selectedMeaning = meaning;
+    engEl.wordMeaning.textContent = meaning;
+  }
+}
+
+function renderEnglishAnalysis(rawText) {
+  const analysis = analyzeEnglishText(rawText);
+  engState.analysis = analysis;
+  stopEnglishSpeech();
+  engState.readingAll = false;
+  engEl.btnReadAll.textContent = '🔊 전체 읽어주기';
+
+  if (analysis.sentences.length === 0) {
+    engEl.readerPanel.style.display = 'none';
+    return;
+  }
+
+  engEl.readerPanel.style.display = 'block';
+  engEl.analysisBar.innerHTML = `
+    <span class="badge-pill">📝 문장 ${analysis.sentences.length}개</span>
+    <span class="badge-pill">🔤 단어 ${analysis.wordCount}개</span>
+    <span class="badge-pill">${analysis.levelLabel}</span>
+  `;
+
+  engEl.sentencesList.innerHTML = '';
+  analysis.sentences.forEach((sentence, sIdx) => {
+    const card = document.createElement('div');
+    card.className = 'eng-sentence-card';
+    card.dataset.sidx = String(sIdx);
+
+    const speakBtn = document.createElement('button');
+    speakBtn.type = 'button';
+    speakBtn.className = 'icon-pill-btn';
+    speakBtn.textContent = '🔊';
+    speakBtn.ariaLabel = `${sIdx + 1}번 문장 듣기`;
+    speakBtn.addEventListener('click', () => {
+      engState.readingAll = false;
+      engEl.btnReadAll.textContent = '🔊 전체 읽어주기';
+      document.querySelectorAll('.eng-sentence-card.reading').forEach((c) => c.classList.remove('reading'));
+      card.classList.add('reading');
+      speakEnglish(sentence, {
+        rate: engState.slow ? 0.72 : 0.88,
+        onEnd: () => card.classList.remove('reading')
+      });
+    });
+
+    const wordsWrap = document.createElement('div');
+    wordsWrap.className = 'eng-words-wrap';
+    sentence.split(/\s+/).forEach((tok) => {
+      const clean = cleanWordToken(tok);
+      if (clean && /[a-zA-Z]/.test(clean)) {
+        const wBtn = document.createElement('button');
+        wBtn.type = 'button';
+        wBtn.className = 'eng-word-btn';
+        wBtn.textContent = tok;
+        wBtn.addEventListener('click', () => handleWordTap(tok, wBtn));
+        wordsWrap.appendChild(wBtn);
+      } else {
+        const span = document.createElement('span');
+        span.textContent = tok;
+        span.style.padding = '3px 2px';
+        wordsWrap.appendChild(span);
+      }
+    });
+
+    card.appendChild(speakBtn);
+    card.appendChild(wordsWrap);
+    engEl.sentencesList.appendChild(card);
+  });
+}
+
+function readAllEnglishSentences(idx = 0) {
+  if (!engState.readingAll || !engState.analysis) return;
+  const sentences = engState.analysis.sentences;
+  if (idx >= sentences.length) {
+    engState.readingAll = false;
+    engEl.btnReadAll.textContent = '🔊 전체 읽어주기';
+    document.querySelectorAll('.eng-sentence-card.reading').forEach((c) => c.classList.remove('reading'));
+    progress.candies += 2;
+    persistProgress();
+    playCorrect(2, progress.settings.sfx);
+    spawnConfetti(['📖', 'HACHI', '⭐']);
+    return;
+  }
+
+  document.querySelectorAll('.eng-sentence-card.reading').forEach((c) => c.classList.remove('reading'));
+  const card = engEl.sentencesList.querySelector(`[data-sidx="${idx}"]`);
+  if (card) card.classList.add('reading');
+
+  speakEnglish(sentences[idx], {
+    rate: engState.slow ? 0.72 : 0.88,
+    onEnd: () => {
+      if (engState.readingAll) {
+        setTimeout(() => readAllEnglishSentences(idx + 1), 280);
+      }
+    }
+  });
+}
+
+document.getElementById('btn-go-gugudan').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  renderHome();
+  showView('home');
+  if (!progress.hasSeenGuide) {
+    openGuide();
+  }
+});
+
+document.getElementById('btn-go-english').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  renderSavedEnglishWords();
+  showView('english');
+});
+
+document.getElementById('btn-home-to-landing').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  goLandingFromUi();
+});
+
+document.getElementById('btn-eng-back').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  goLandingFromUi();
+});
+
+el.btnLandingSfx.addEventListener('click', () => {
+  progress.settings.sfx = !progress.settings.sfx;
+  persistProgress();
+  updateAudioButtons();
+  renderLanding();
+  syncBgmState();
+  playTap(progress.settings.sfx);
+});
+
+document.getElementById('btn-eng-toggle-input').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  const hidden = engEl.inputPanel.style.display === 'none';
+  engEl.inputPanel.style.display = hidden ? 'block' : 'none';
+});
+
+document.querySelectorAll('.eng-sample-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    const sample = SAMPLE_STORIES.find((s) => s.id === btn.dataset.sample);
+    if (sample) {
+      engEl.textarea.value = sample.text;
+      renderEnglishAnalysis(sample.text);
+    }
+  });
+});
+
+document.getElementById('btn-eng-analyze').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  renderEnglishAnalysis(engEl.textarea.value);
+});
+
+engEl.fileInput.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  engEl.ocrStatus.style.display = 'block';
+  engEl.ocrFill.style.width = '10%';
+  engEl.ocrMsg.textContent = '🔍 책에서 영어 글자를 읽고 있어요...';
+  try {
+    const text = await extractTextFromImage(file, (pct) => {
+      engEl.ocrFill.style.width = `${Math.max(15, pct)}%`;
+      engEl.ocrMsg.textContent = `🔍 책에서 영어 글자를 읽고 있어요... (${pct}%)`;
+    });
+    engEl.ocrStatus.style.display = 'none';
+    if (!text) {
+      engEl.textarea.value = '';
+      alert('글자를 못 찾았어요. 밝은 곳에서 글자가 잘 보이게 다시 찍어보세요!');
+      return;
+    }
+    engEl.textarea.value = text;
+    renderEnglishAnalysis(text);
+  } catch {
+    engEl.ocrStatus.style.display = 'none';
+    alert('사진을 읽는 중 오류가 났어요. 직접 입력하거나 다시 찍어보세요!');
+  } finally {
+    engEl.fileInput.value = '';
+  }
+});
+
+engEl.btnReadAll.addEventListener('click', () => {
+  if (!engState.analysis || engState.analysis.sentences.length === 0) return;
+  if (engState.readingAll) {
+    engState.readingAll = false;
+    stopEnglishSpeech();
+    engEl.btnReadAll.textContent = '🔊 전체 읽어주기';
+    document.querySelectorAll('.eng-sentence-card.reading').forEach((c) => c.classList.remove('reading'));
+  } else {
+    engState.readingAll = true;
+    engEl.btnReadAll.textContent = '⏹️ 읽기 멈춤';
+    readAllEnglishSentences(0);
+  }
+});
+
+engEl.btnSpeed.addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  engState.slow = !engState.slow;
+  engEl.btnSpeed.textContent = engState.slow ? '🐢 천천히' : '🐰 보통';
+});
+
+document.getElementById('btn-eng-word-speak').addEventListener('click', () => {
+  if (engState.selectedWord) {
+    speakEnglish(engState.selectedWord, { rate: engState.slow ? 0.72 : 0.86 });
+  }
+});
+
+document.getElementById('btn-eng-word-save').addEventListener('click', () => {
+  if (!engState.selectedWord) return;
+  const low = engState.selectedWord.toLowerCase();
+  const list = progress.savedEnglishWords || [];
+  if (!list.some((x) => x.word.toLowerCase() === low)) {
+    list.unshift({ word: engState.selectedWord, meaning: engState.selectedMeaning });
+    progress.savedEnglishWords = list.slice(0, 40);
+    progress.candies += 1;
+    persistProgress();
+    playCorrect(1, progress.settings.sfx);
+    renderSavedEnglishWords();
+  } else {
+    playTap(progress.settings.sfx);
+  }
+});
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
 }
 
+renderLanding();
 renderHome();
-if (!progress.hasSeenGuide) {
-  openGuide();
-}

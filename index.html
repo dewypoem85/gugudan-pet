@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20" />
+  <link rel="stylesheet" href="./styles.css?v=21" />
 </head>
 <body>
   <div class="app-shell">
@@ -61,19 +61,74 @@
       </div>
     </div>
 
-    <!-- 1. HOME VIEW -->
-    <section id="view-home" class="view active" aria-label="홈 화면">
+    <!-- 0. MAIN LANDING PAGE -->
+    <section id="view-landing" class="view active" aria-label="메인 페이지">
       <header class="home-header">
         <div>
-          <h1 class="brand-title">🐾 구구단 펫 탐험대</h1>
-          <p class="brand-sub">귀여운 동물 친구를 구출해 보자!</p>
+          <h1 class="brand-title">🐾 치이카와 학습 탐험대</h1>
+          <p class="brand-sub">재미있게 놀면서 배우는 우리 아이 공부방</p>
         </div>
+        <div class="header-controls">
+          <div class="candy-badge" title="모은 하치와레"><img src="./icons/hachiware.svg" class="hachi-icon" alt="하치와레" /> <span id="landing-candies">10</span></div>
+          <button id="btn-landing-sfx" class="icon-pill-btn" type="button" aria-label="효과음 켜기/끄기">🔊</button>
+        </div>
+      </header>
+
+      <div class="landing-hero">
+        <div class="landing-pets">
+          <img src="./icons/pet-1.svg" class="landing-pet-img" alt="치이카와" />
+          <img src="./icons/hachiware.svg" class="landing-pet-img" alt="하치와레" />
+          <img src="./icons/pet-5.svg" class="landing-pet-img" alt="우사기" />
+        </div>
+        <h2 style="margin: 6px 0 2px; font-size: 1.25rem;">오늘은 어떤 놀이를 할까?</h2>
+        <p style="margin: 0; font-size: 0.85rem; color: var(--text-sub);">원하는 학습 놀이를 골라봐!</p>
+      </div>
+
+      <div class="landing-cards">
+        <button id="btn-go-gugudan" class="landing-card gugudan" type="button">
+          <div class="landing-card-icon">🔢</div>
+          <div class="landing-card-body">
+            <strong>구구단 탐험대</strong>
+            <small>노래방 · 점프 놀이 · 풍선 팡 · 펫 구출</small>
+            <div class="landing-stats">
+              <span>⭐ <b id="landing-stars">0</b></span>
+              <span>🐾 <b id="landing-pets">0</b>/9</span>
+            </div>
+          </div>
+          <span class="landing-arrow">➡️</span>
+        </button>
+
+        <button id="btn-go-english" class="landing-card english" type="button">
+          <div class="landing-card-icon">📖</div>
+          <div class="landing-card-body">
+            <strong>영어 책 따라 읽기</strong>
+            <small>책 사진 찍어 읽어주고 모르는 단어 바로 듣기!</small>
+            <div class="landing-stats">
+              <span>📚 저장 단어 <b id="landing-words">0</b>개</span>
+            </div>
+          </div>
+          <span class="landing-arrow">➡️</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 1. HOME VIEW (GUGUDAN) -->
+    <section id="view-home" class="view" aria-label="홈 화면">
+      <div class="sub-header" style="margin-bottom: 6px;">
+        <button id="btn-home-to-landing" class="icon-pill-btn" type="button">⬅️ 메인</button>
         <div class="header-controls">
           <div class="star-badge" title="모은 별">⭐ <span id="total-stars">0</span></div>
           <div class="candy-badge" title="모은 하치와레"><img src="./icons/hachiware.svg" class="hachi-icon" alt="하치와레" /> <span id="total-candies">10</span></div>
           <button id="btn-toggle-sfx" class="icon-pill-btn" type="button" aria-label="효과음 켜기/끄기">🔊</button>
           <button id="btn-toggle-voice" class="icon-pill-btn" type="button" aria-label="목소리 켜기/끄기">🗣️</button>
         </div>
+      </div>
+      <header class="home-header" style="margin-bottom: 8px;">
+        <div>
+          <h1 class="brand-title">🐾 구구단 펫 탐험대</h1>
+          <p class="brand-sub">귀여운 동물 친구를 구출해 보자!</p>
+        </div>
+        <button id="btn-open-guide" class="icon-pill-btn" type="button" style="font-size: 0.8rem; padding: 4px 9px;">❓ 가이드</button>
       </header>
 
       <div class="home-top-actions">
@@ -107,7 +162,6 @@
 
       <div class="section-label">
         <span>🏝️ 구구단 섬을 골라봐!</span>
-        <button id="btn-open-guide" class="icon-pill-btn" type="button" style="font-size: 0.82rem; padding: 4px 9px;">❓ 게임 가이드</button>
       </div>
       <div id="island-grid" class="island-grid"></div>
     </section>
@@ -449,8 +503,86 @@
         </div>
       </div>
     </section>
+
+    <!-- 9. ENGLISH BOOK READER VIEW -->
+    <section id="view-english" class="view" aria-label="영어 책 따라 읽기">
+      <div class="sub-header">
+        <button id="btn-eng-back" class="icon-pill-btn" type="button">⬅️ 메인</button>
+        <h2>📖 영어 책 따라 읽기</h2>
+        <div class="candy-badge"><img src="./icons/hachiware.svg" class="hachi-icon" alt="하치와레" /> <span id="eng-candies">10</span></div>
+      </div>
+
+      <div class="eng-capture-card">
+        <div class="eng-capture-actions">
+          <label for="eng-file-input" class="btn-chunky secondary" style="font-size: 0.92rem; padding: 10px 8px;">
+            📷 책 사진 찍기
+          </label>
+          <button id="btn-eng-toggle-input" class="btn-chunky cream" type="button" style="font-size: 0.92rem; padding: 10px 8px;">
+            ✏️ 글 입력 / 예시
+          </button>
+        </div>
+        <input id="eng-file-input" type="file" accept="image/*" capture="environment" style="display: none;" />
+
+        <div id="eng-ocr-status" class="eng-ocr-status" style="display: none;">
+          <div id="eng-ocr-msg">🔍 책에서 영어 글자를 읽고 있어요...</div>
+          <div class="progress-track" style="margin-top: 6px;">
+            <div id="eng-ocr-fill" class="progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div id="eng-input-panel" class="eng-input-panel">
+          <div class="eng-samples">
+            <button class="icon-pill-btn eng-sample-btn" type="button" data-sample="fox">🦊 작은 여우 예시</button>
+            <button class="icon-pill-btn eng-sample-btn" type="button" data-sample="park">🌞 공원 소풍 예시</button>
+          </div>
+          <textarea id="eng-textarea" class="eng-textarea" rows="3" placeholder="사진을 찍거나 영어 책 문장을 입력해 보세요!"></textarea>
+          <button id="btn-eng-analyze" class="btn-chunky green" type="button" style="width: 100%; padding: 11px;">
+            🔍 읽은 내용 분석 & 따라 읽기!
+          </button>
+        </div>
+      </div>
+
+      <div id="eng-reader-panel" class="eng-reader-panel" style="display: none;">
+        <div id="eng-analysis-bar" class="eng-analysis-bar"></div>
+
+        <div class="eng-read-controls">
+          <button id="btn-eng-read-all" class="btn-chunky pink" type="button" style="flex: 2; padding: 10px; font-size: 0.95rem;">
+            🔊 전체 읽어주기
+          </button>
+          <button id="btn-eng-speed" class="btn-chunky cream" type="button" style="flex: 1; padding: 10px; font-size: 0.88rem;">
+            🐢 천천히
+          </button>
+        </div>
+
+        <p class="section-label" style="margin: 4px 0 6px;">
+          <span>👆 모르는 단어를 톡! 눌러 소리와 뜻을 확인해 봐</span>
+        </p>
+
+        <div id="eng-sentences-list" class="eng-sentences-list"></div>
+
+        <div id="eng-word-card" class="eng-word-card" style="display: none;">
+          <div class="eng-word-head">
+            <div>
+              <strong id="eng-word-title" class="eng-word-title">rabbit</strong>
+              <span id="eng-word-meaning" class="eng-word-meaning">토끼</span>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button id="btn-eng-word-speak" class="icon-pill-btn" type="button">🔊 듣기</button>
+              <button id="btn-eng-word-save" class="icon-pill-btn" type="button">⭐ 저장</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="eng-saved-box" class="review-box" style="margin-top: 10px; display: none;">
+        <div class="section-label" style="margin-bottom: 4px;">
+          <span>📚 내 영어 단어장 (누르면 읽어줘요!)</span>
+        </div>
+        <div id="eng-saved-list" class="review-list"></div>
+      </div>
+    </section>
   </div>
 
-  <script type="module" src="./app.js?v=20"></script>
+  <script type="module" src="./app.js?v=21"></script>
 </body>
 </html>
