@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=24" />
+  <link rel="stylesheet" href="./styles.css?v=25" />
 </head>
 <body>
   <div class="app-shell">
@@ -161,6 +161,10 @@
 
       <button id="btn-open-bridge" class="btn-chunky green balloon-home-btn" type="button">
         🏃 구구단 징검다리! <small>1분 동안 정답 칸으로 점프해요</small>
+      </button>
+
+      <button id="btn-open-match" class="btn-chunky purple balloon-home-btn" type="button">
+        🃏 구구단 짝꿍 찾기! <small>식과 답을 짝지어 기억력이 쑥쑥</small>
       </button>
 
       <div class="mode-switch-card">
@@ -761,8 +765,81 @@
         </div>
       </div>
     </section>
+
+    <!-- 12. PAIR-MATCHING MEMORY GAME VIEW -->
+    <section id="view-match" class="view" aria-label="구구단 짝꿍 찾기">
+      <div class="sub-header" style="margin-bottom: 8px;">
+        <button id="btn-match-back" class="icon-pill-btn" type="button">⬅️ 뒤로</button>
+        <h2>🃏 구구단 짝꿍 찾기</h2>
+        <span class="badge-pill">클리어 <span id="match-best-label">0</span>회</span>
+      </div>
+
+      <!-- Setup -->
+      <div id="match-setup">
+        <div class="mix-card">
+          <p class="balloon-howto">
+            🃏 <strong>식 카드(예: 2 × 3)</strong>와 <strong>정답 카드(6)</strong>를 짝지어 보세요!<br />
+            👀 <strong>보이는 짝꿍</strong>은 보고 바로 짝짓고, <strong>뒤집기</strong>는 기억력을 키워줘요!
+          </p>
+          <p class="section-label"><span>놀이 방법 고르기</span></p>
+          <div class="mode-tabs" style="margin-bottom: 10px;">
+            <button class="mode-tab match-mode-btn active" type="button" data-mmode="open">
+              <span>👀 보이는 짝꿍</span><small>쉬움 · 보고 바로 짝짓기</small>
+            </button>
+            <button class="mode-tab match-mode-btn" type="button" data-mmode="memory">
+              <span>🃏 뒤집기 기억력</span><small>도전 · 카드 뒤집어 찾기</small>
+            </button>
+          </div>
+          <p class="section-label"><span>카드 개수 고르기</span></p>
+          <div class="mode-tabs" style="margin-bottom: 10px;">
+            <button class="mode-tab match-pairs-btn active" type="button" data-mpairs="4">
+              <span>4쌍 (8장)</span>
+            </button>
+            <button class="mode-tab match-pairs-btn" type="button" data-mpairs="6">
+              <span>6쌍 (12장)</span>
+            </button>
+          </div>
+          <p class="section-label"><span>도전할 단 고르기 (1개 이상)</span></p>
+          <div id="match-dan-chips" class="dan-chips"></div>
+        </div>
+        <button id="btn-match-start" class="btn-chunky purple" type="button" style="width:100%; padding: 15px;">
+          🚀 짝꿍 찾기 시작!
+        </button>
+      </div>
+
+      <!-- Play -->
+      <div id="match-play" class="match-play" style="display: none;">
+        <div class="balloon-hud">
+          <span class="badge-pill">🃏 남은 <span id="match-left">4</span>쌍</span>
+          <span id="match-combo" class="badge-pill combo">🔥 2콤보</span>
+          <span class="badge-pill">⏱️ <span id="match-time">0</span>초</span>
+        </div>
+
+        <div id="match-status" class="match-status">식 카드와 정답 카드를 짝지어 봐!</div>
+
+        <div id="match-grid" class="match-grid pairs-4"></div>
+      </div>
+
+      <!-- Result -->
+      <div id="match-result" style="display: none;">
+        <div class="result-card">
+          <div style="font-size: 3rem;">🃏✨</div>
+          <h2 style="margin: 4px 0;">짝꿍 찾기 클리어!</h2>
+          <p style="margin: 0; color: var(--text-sub);">식과 답을 한눈에 연결하는 실력이 대단해!</p>
+          <div class="stats-row stats-row-3">
+            <div class="stat-box"><span>걸린 시간</span><strong id="match-res-time">0초</strong></div>
+            <div class="stat-box"><span>시도 횟수</span><strong id="match-res-tries">0번</strong></div>
+            <div class="stat-box"><span>모은 하치와레</span><strong id="match-res-candies">+0</strong></div>
+          </div>
+        </div>
+        <div class="result-actions">
+          <button id="btn-match-retry" class="btn-chunky purple" type="button">🔄 다음 판 도전!</button>
+          <button id="btn-match-setup" class="btn-chunky cream" type="button">⚙️ 설정 바꾸기</button>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <script type="module" src="./app.js?v=24"></script>
+  <script type="module" src="./app.js?v=25"></script>
 </body>
 </html>

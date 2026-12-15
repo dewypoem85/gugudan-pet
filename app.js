@@ -87,7 +87,8 @@ const views = {
   balloon: document.getElementById('view-balloon'),
   english: document.getElementById('view-english'),
   drawing: document.getElementById('view-drawing'),
-  bridge: document.getElementById('view-bridge')
+  bridge: document.getElementById('view-bridge'),
+  match: document.getElementById('view-match')
 };
 
 const el = {
@@ -246,6 +247,9 @@ function showView(name, pushHistory = true) {
   }
   if (name !== 'bridge' && typeof stopBridgeGame === 'function') {
     stopBridgeGame();
+  }
+  if (name !== 'match' && typeof stopMatchGame === 'function') {
+    stopMatchGame();
   }
   if (name !== 'song') {
     stopSong(false);
@@ -1733,11 +1737,12 @@ window.addEventListener('popstate', (e) => {
     el.stageCard.classList.remove('fever');
     stopSong(false);
     stopEnglishSpeech();
-    if (target === 'home' || target === 'song' || target === 'mix' || target === 'collection' || target === 'magic' || target === 'balloon' || target === 'drawing' || target === 'bridge') {
+    if (target === 'home' || target === 'song' || target === 'mix' || target === 'collection' || target === 'magic' || target === 'balloon' || target === 'drawing' || target === 'bridge' || target === 'match') {
       if (target === 'home') renderHome();
       else if (target === 'song') renderSongUI();
       else if (target === 'balloon') renderBalloonSetup();
       else if (target === 'bridge') renderBridgeSetup();
+      else if (target === 'match') renderMatchSetup();
       else if (target === 'mix') renderMixSetup();
       else if (target === 'collection') renderPlayground();
       else if (target === 'magic') renderMagicUI();
@@ -3418,6 +3423,320 @@ document.getElementById('btn-bridge-retry').addEventListener('click', () => {
 document.getElementById('btn-bridge-setup').addEventListener('click', () => {
   playTap(progress.settings.sfx);
   renderBridgeSetup();
+});
+
+// ==================== PAIR-MATCHING MEMORY GAME ====================
+const matchState = {
+  mode: 'open', // 'open' | 'memory'
+  pairs: 4,     // 4 (8 cards) | 6 (12 cards)
+  dans: new Set([1, 2, 3, 4, 5]),
+  running: false,
+  locked: false,
+  cards: [],
+  firstPickIdx: null,
+  secondPickIdx: null,
+  leftPairs: 4,
+  tries: 0,
+  combo: 0,
+  earnedCandies: 0,
+  elapsed: 0,
+  timerId: null
+};
+
+const matchEl = {
+  bestLabel: document.getElementById('match-best-label'),
+  setup: document.getElementById('match-setup'),
+  danChips: document.getElementById('match-dan-chips'),
+  play: document.getElementById('match-play'),
+  result: document.getElementById('match-result'),
+  left: document.getElementById('match-left'),
+  combo: document.getElementById('match-combo'),
+  time: document.getElementById('match-time'),
+  status: document.getElementById('match-status'),
+  grid: document.getElementById('match-grid'),
+  resTime: document.getElementById('match-res-time'),
+  resTries: document.getElementById('match-res-tries'),
+  resCandies: document.getElementById('match-res-candies')
+};
+
+function stopMatchGame() {
+  if (matchState.timerId) {
+    clearInterval(matchState.timerId);
+    matchState.timerId = null;
+  }
+  matchState.running = false;
+  matchState.locked = false;
+}
+
+function generateUniquePairs(dans, count) {
+  const pool = [];
+  dans.forEach((d) => {
+    for (let b = 1; b <= 9; b++) {
+      pool.push({ dan: d, b, ans: d * b });
+    }
+  });
+  const shuffled = shuffle(pool);
+  const picked = [];
+  const usedAns = new Set();
+  for (const item of shuffled) {
+    if (!usedAns.has(item.ans)) {
+      usedAns.add(item.ans);
+      picked.push(item);
+      if (picked.length >= count) break;
+    }
+  }
+  return picked;
+}
+
+function renderMatchSetup() {
+  stopMatchGame();
+  matchEl.bestLabel.textContent = String(progress.matchBestCleared || 0);
+  matchEl.setup.style.display = 'block';
+  matchEl.play.style.display = 'none';
+  matchEl.result.style.display = 'none';
+
+  document.querySelectorAll('.match-mode-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.mmode === matchState.mode);
+  });
+  document.querySelectorAll('.match-pairs-btn').forEach((btn) => {
+    btn.classList.toggle('active', Number(btn.dataset.mpairs) === matchState.pairs);
+  });
+
+  matchEl.danChips.innerHTML = '';
+  [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach((dan) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `dan-chip ${matchState.dans.has(dan) ? 'selected' : ''}`;
+    btn.textContent = `${dan}단`;
+    btn.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      if (matchState.dans.has(dan)) {
+        if (matchState.dans.size > 1) matchState.dans.delete(dan);
+      } else {
+        matchState.dans.add(dan);
+      }
+      renderMatchSetup();
+    });
+    matchEl.danChips.appendChild(btn);
+  });
+}
+
+function renderMatchBoard(wrongIndices = []) {
+  matchEl.grid.className = `match-grid pairs-${matchState.pairs}`;
+  matchEl.grid.innerHTML = '';
+  const wrongSet = new Set(wrongIndices);
+
+  matchState.cards.forEach((card, idx) => {
+    const isRevealed =
+      matchState.mode === 'open' ||
+      card.matched ||
+      idx === matchState.firstPickIdx ||
+      idx === matchState.secondPickIdx;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'match-card';
+    if (card.matched) {
+      btn.classList.add('matched');
+      btn.disabled = true;
+    } else if (!isRevealed) {
+      btn.classList.add('face-down');
+      btn.textContent = '🐾';
+    } else {
+      btn.classList.add(card.kind === 'expr' ? 'kind-expr' : 'kind-ans');
+      if (idx === matchState.firstPickIdx || idx === matchState.secondPickIdx) {
+        btn.classList.add('selected');
+      }
+      if (wrongSet.has(idx)) {
+        btn.classList.add('wrong');
+      }
+      btn.innerHTML =
+        card.kind === 'expr'
+          ? `<small>식</small><span>${card.label}</span>`
+          : `<small>답</small><span>${card.label}</span>`;
+    }
+
+    btn.addEventListener('click', () => handleMatchCardTap(idx));
+    matchEl.grid.appendChild(btn);
+  });
+}
+
+function handleMatchCardTap(idx) {
+  if (!matchState.running || matchState.locked) return;
+  const card = matchState.cards[idx];
+  if (!card || card.matched || idx === matchState.firstPickIdx) return;
+
+  if (matchState.firstPickIdx === null) {
+    playTap(progress.settings.sfx);
+    matchState.firstPickIdx = idx;
+    renderMatchBoard();
+    if (progress.settings.voice && card.kind === 'expr') {
+      speakKorean(getGugudanPromptSpeech(card.dan, card.b), true);
+    }
+    return;
+  }
+
+  matchState.secondPickIdx = idx;
+  matchState.tries += 1;
+  const first = matchState.cards[matchState.firstPickIdx];
+  const second = card;
+
+  if (first.pairKey === second.pairKey && first.kind !== second.kind) {
+    // Match!
+    matchState.locked = true;
+    first.matched = true;
+    second.matched = true;
+    matchState.leftPairs -= 1;
+    matchState.combo += 1;
+
+    matchState.earnedCandies += 2;
+    progress.candies += 2;
+    persistProgress();
+
+    matchEl.left.textContent = String(matchState.leftPairs);
+    if (matchState.combo >= 2) {
+      matchEl.combo.textContent = `🔥 ${matchState.combo}콤보`;
+      matchEl.combo.classList.add('show');
+    }
+
+    playCorrect(matchState.combo, progress.settings.sfx);
+    spawnConfetti(['⭐', '✨', 'HACHI']);
+    const chant = getGugudanChant(first.dan, first.b);
+    matchEl.status.innerHTML = `짝꿍 성공! ${chant}! (+${HACHI_IMG}2)`;
+    if (progress.settings.voice) {
+      speakKorean(chant, true);
+    }
+
+    renderMatchBoard();
+    setTimeout(() => {
+      matchState.firstPickIdx = null;
+      matchState.secondPickIdx = null;
+      matchState.locked = false;
+      if (matchState.leftPairs <= 0) {
+        finishMatchGame();
+      } else if (matchState.running) {
+        renderMatchBoard();
+      }
+    }, 360);
+  } else {
+    // Mismatch
+    matchState.locked = true;
+    matchState.combo = 0;
+    matchEl.combo.classList.remove('show');
+    playWrong(progress.settings.sfx);
+    matchEl.status.textContent = '아깝다! 짝꿍이 아니에요. 다시 찾아보자!';
+    renderMatchBoard([matchState.firstPickIdx, matchState.secondPickIdx]);
+
+    setTimeout(() => {
+      if (!matchState.running) return;
+      matchState.firstPickIdx = null;
+      matchState.secondPickIdx = null;
+      matchState.locked = false;
+      renderMatchBoard();
+    }, 650);
+  }
+}
+
+function finishMatchGame() {
+  stopMatchGame();
+  progress.matchBestCleared = (progress.matchBestCleared || 0) + 1;
+  progress.candies += 5;
+  matchState.earnedCandies += 5;
+  persistProgress();
+
+  playFanfare(progress.settings.sfx);
+  spawnConfetti(['🃏', '🎉', 'HACHI', '⭐']);
+
+  matchEl.bestLabel.textContent = String(progress.matchBestCleared);
+  matchEl.play.style.display = 'none';
+  matchEl.result.style.display = 'block';
+  matchEl.resTime.textContent = `${matchState.elapsed}초`;
+  matchEl.resTries.textContent = `${matchState.tries}번`;
+  matchEl.resCandies.innerHTML = `${HACHI_IMG} +${matchState.earnedCandies}`;
+}
+
+function startMatchGame() {
+  stopMatchGame();
+  const pairs = generateUniquePairs([...matchState.dans], matchState.pairs);
+  const deck = [];
+  pairs.forEach((p, idx) => {
+    const key = `p_${idx}`;
+    deck.push({ pairKey: key, kind: 'expr', label: `${p.dan} × ${p.b}`, dan: p.dan, b: p.b, ans: p.ans, matched: false });
+    deck.push({ pairKey: key, kind: 'ans', label: `${p.ans}`, dan: p.dan, b: p.b, ans: p.ans, matched: false });
+  });
+
+  matchState.cards = shuffle(deck);
+  matchState.running = true;
+  matchState.locked = false;
+  matchState.firstPickIdx = null;
+  matchState.secondPickIdx = null;
+  matchState.leftPairs = pairs.length;
+  matchState.tries = 0;
+  matchState.combo = 0;
+  matchState.earnedCandies = 0;
+  matchState.elapsed = 0;
+
+  matchEl.setup.style.display = 'none';
+  matchEl.result.style.display = 'none';
+  matchEl.play.style.display = 'flex';
+  matchEl.left.textContent = String(matchState.leftPairs);
+  matchEl.time.textContent = '0';
+  matchEl.combo.classList.remove('show');
+  matchEl.status.textContent =
+    matchState.mode === 'open'
+      ? '식 카드와 정답 카드를 차례대로 톡! 눌러봐!'
+      : '카드를 2장 뒤집어 식과 정답 짝꿍을 찾아봐!';
+
+  renderMatchBoard();
+
+  matchState.timerId = setInterval(() => {
+    if (!matchState.running) return;
+    matchState.elapsed += 1;
+    matchEl.time.textContent = String(matchState.elapsed);
+  }, 1000);
+}
+
+document.getElementById('btn-open-match').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  renderMatchSetup();
+  showView('match');
+});
+
+document.getElementById('btn-match-back').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  stopMatchGame();
+  goHomeFromUi();
+});
+
+document.querySelectorAll('.match-mode-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    matchState.mode = btn.dataset.mmode;
+    renderMatchSetup();
+  });
+});
+
+document.querySelectorAll('.match-pairs-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    matchState.pairs = Number(btn.dataset.mpairs);
+    renderMatchSetup();
+  });
+});
+
+document.getElementById('btn-match-start').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  startMatchGame();
+});
+
+document.getElementById('btn-match-retry').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  startMatchGame();
+});
+
+document.getElementById('btn-match-setup').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  renderMatchSetup();
 });
 
 if ('serviceWorker' in navigator) {

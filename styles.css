@@ -2415,3 +2415,103 @@ button:active {
   50% { transform: translate(-50%, -78%) scale(1.18); }
   100% { transform: translate(-50%, -50%) scale(1); }
 }
+
+/* PAIR-MATCHING MEMORY GAME */
+.match-play {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+
+.match-status {
+  background: #FFFFFF;
+  border: 2px solid var(--border-soft);
+  border-radius: 14px;
+  padding: 7px 10px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-main);
+}
+
+.match-grid {
+  display: grid;
+  gap: 8px;
+  flex: 1;
+  align-content: start;
+}
+
+.match-grid.pairs-4 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.match-grid.pairs-6 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.match-card {
+  height: 108px;
+  border-radius: 18px;
+  border: 3px solid #E5CFAF;
+  background: #FFF9ED;
+  color: var(--text-main);
+  font-size: 1.45rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  box-shadow: 0 5px 0 #DFC49B;
+  transition: transform 0.14s ease, opacity 0.28s ease, box-shadow 0.14s ease;
+}
+
+.match-grid.pairs-6 .match-card {
+  font-size: 1.24rem;
+}
+
+.match-card small {
+  font-size: 0.72rem;
+  opacity: 0.75;
+  margin-bottom: 2px;
+}
+
+.match-card.kind-expr {
+  background: #FFF4E2;
+  border-color: #FDBA74;
+  box-shadow: 0 5px 0 #F97316;
+}
+
+.match-card.kind-ans {
+  background: #E0F2FE;
+  border-color: #7DD3FC;
+  color: #0369A1;
+  box-shadow: 0 5px 0 #0284C7;
+}
+
+.match-card.face-down {
+  background: linear-gradient(135deg, #EDE9FE 0%, #DDD6FE 100%);
+  border-color: #A78BFA;
+  color: #6D28D9;
+  font-size: 1.85rem;
+  box-shadow: 0 5px 0 #7C3AED;
+}
+
+.match-card.selected {
+  transform: translateY(-3px) scale(1.03);
+  border-color: #FACC15;
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45), 0 5px 0 #CA8A04;
+}
+
+.match-card.matched {
+  opacity: 0.15;
+  transform: scale(0.92);
+  pointer-events: none;
+  box-shadow: none;
+}
+
+.match-card.wrong {
+  background: #FFE4E6;
+  border-color: #FB7185;
+  animation: gentleShake 0.35s ease;
+}
