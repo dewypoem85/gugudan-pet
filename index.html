@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=22" />
+  <link rel="stylesheet" href="./styles.css?v=23" />
 </head>
 <body>
   <div class="app-shell">
@@ -105,6 +105,18 @@
             <small>책 사진 찍어 읽어주고 모르는 단어 바로 듣기!</small>
             <div class="landing-stats">
               <span>📚 저장 단어 <b id="landing-words">0</b>개</span>
+            </div>
+          </div>
+          <span class="landing-arrow">➡️</span>
+        </button>
+
+        <button id="btn-go-drawing" class="landing-card drawing" type="button">
+          <div class="landing-card-icon">🎨</div>
+          <div class="landing-card-body">
+            <strong>그림 놀이터 & 전시관</strong>
+            <small>색칠하기 · 자유 스케치 · 캐릭터 전시관!</small>
+            <div class="landing-stats">
+              <span>🖼️ 내 작품 <b id="landing-artworks">0</b>점</span>
             </div>
           </div>
           <span class="landing-arrow">➡️</span>
@@ -581,8 +593,90 @@
         <div id="eng-saved-list" class="review-list"></div>
       </div>
     </section>
+
+    <!-- 10. DRAWING STUDIO & ANIMATED MUSEUM VIEW -->
+    <section id="view-drawing" class="view" aria-label="그림 놀이터 및 전시관">
+      <div class="sub-header" style="margin-bottom: 6px;">
+        <button id="btn-draw-back" class="icon-pill-btn" type="button">⬅️ 메인</button>
+        <h2>🎨 그림 놀이터</h2>
+        <div class="candy-badge"><img src="./icons/hachiware.svg" class="hachi-icon" alt="하치와레" /> <span id="draw-candies">10</span></div>
+      </div>
+
+      <div class="mode-switch-card" style="margin-bottom: 8px; padding: 6px;">
+        <div class="mode-tabs mode-tabs-4">
+          <button class="mode-tab active" type="button" data-dtab="color"><span>🖍️ 색칠</span></button>
+          <button class="mode-tab" type="button" data-dtab="free"><span>✏️ 자유</span></button>
+          <button class="mode-tab" type="button" data-dtab="mission"><span>🎲 미션</span></button>
+          <button class="mode-tab" type="button" data-dtab="gallery"><span>🏛️ 전시관</span></button>
+        </div>
+      </div>
+
+      <!-- STUDIO PANEL -->
+      <div id="draw-studio-panel">
+        <div id="draw-mode-bar" class="draw-mode-bar"></div>
+
+        <div class="draw-canvas-wrap">
+          <canvas id="draw-canvas" width="600" height="480"></canvas>
+        </div>
+
+        <div class="draw-tools-row">
+          <button class="icon-pill-btn draw-tool-btn active-pill" type="button" data-dtool="pen">🖍️ 펜</button>
+          <button class="icon-pill-btn draw-tool-btn" type="button" data-dtool="rainbow">🌈 무지개</button>
+          <button class="icon-pill-btn draw-tool-btn" type="button" data-dtool="sparkle">✨ 별펜</button>
+          <button class="icon-pill-btn draw-tool-btn" type="button" data-dtool="bucket">🪣 채우기</button>
+          <button class="icon-pill-btn draw-tool-btn" type="button" data-dtool="stamp">🐾 도장</button>
+          <button class="icon-pill-btn draw-tool-btn" type="button" data-dtool="eraser">🧹 지우개</button>
+        </div>
+
+        <div id="draw-stamp-row" class="draw-stamp-row" style="display: none;"></div>
+
+        <div class="draw-subtools-row">
+          <div class="draw-sizes">
+            <button class="icon-pill-btn draw-size-btn" type="button" data-size="6">작게</button>
+            <button class="icon-pill-btn draw-size-btn active-pill" type="button" data-size="14">보통</button>
+            <button class="icon-pill-btn draw-size-btn" type="button" data-size="26">크게</button>
+          </div>
+          <div style="display: flex; gap: 5px;">
+            <button id="btn-draw-undo" class="icon-pill-btn" type="button">↩️ 되돌리기</button>
+            <button id="btn-draw-clear" class="icon-pill-btn" type="button">🗑️ 지우기</button>
+          </div>
+        </div>
+
+        <div id="draw-palette" class="draw-palette"></div>
+
+        <div class="draw-save-row">
+          <button id="btn-draw-save-gallery" class="btn-chunky pink" type="button" style="flex: 2; padding: 11px 8px; font-size: 0.94rem;">
+            🏛️ 전시관에 걸기! (+3)
+          </button>
+          <button id="btn-draw-download" class="btn-chunky cream" type="button" style="flex: 1; padding: 11px 8px; font-size: 0.9rem;">
+            💾 저장
+          </button>
+        </div>
+      </div>
+
+      <!-- ANIMATED CHARACTER MUSEUM PANEL -->
+      <div id="draw-gallery-panel" style="display: none;">
+        <div class="museum-room">
+          <div class="museum-banner">✨ 우리 아이 치이카와 미술관 ✨</div>
+          <div id="museum-wall" class="museum-wall"></div>
+          <div id="museum-floor" class="museum-floor" aria-live="polite"></div>
+        </div>
+
+        <p class="section-label" style="margin: 8px 2px 6px;">
+          <span>👆 액자나 친구를 톡! 누르면 가까이 와서 감상해 줘요</span>
+        </p>
+
+        <div id="museum-selected-bar" class="museum-selected-bar" style="display: none;">
+          <span id="museum-selected-title" style="font-size: 0.92rem; font-weight: 700;"></span>
+          <div style="display: flex; gap: 6px;">
+            <button id="btn-museum-download" class="icon-pill-btn" type="button">💾 사진 저장</button>
+            <button id="btn-museum-delete" class="icon-pill-btn" type="button" style="color: #DC2626;">🗑️ 빼기</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <script type="module" src="./app.js?v=22"></script>
+  <script type="module" src="./app.js?v=23"></script>
 </body>
 </html>

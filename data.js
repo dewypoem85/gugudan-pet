@@ -252,6 +252,7 @@ const DEFAULT_PROGRESS = {
   ownedAccessories: ['none'],
   equippedAccessory: {},
   savedEnglishWords: [],
+  artworks: [],
   hasSeenGuide: false,
   settings: {
     inputMode: 'choice',
@@ -279,6 +280,7 @@ export function loadProgress() {
       ownedAccessories: owned,
       equippedAccessory: { ...(parsed.equippedAccessory || {}) },
       savedEnglishWords: Array.isArray(parsed.savedEnglishWords) ? parsed.savedEnglishWords : [],
+      artworks: Array.isArray(parsed.artworks) ? parsed.artworks : [],
       hasSeenGuide: Boolean(parsed.hasSeenGuide),
       settings: {
         inputMode: parsed.settings?.inputMode === 'keypad' ? 'keypad' : 'choice',

@@ -24,6 +24,16 @@ import {
   lookupWordMeaning
 } from './english.js';
 import {
+  DRAW_COLORS,
+  DRAW_MISSIONS,
+  DRAW_STAMPS,
+  GALLERY_VISITORS,
+  COLORING_TEMPLATES,
+  drawColoringLineArt,
+  fillBackground,
+  floodFillCanvas
+} from './drawing.js';
+import {
   unlockAudio,
   playTap,
   playCorrect,
@@ -75,7 +85,8 @@ const views = {
   song: document.getElementById('view-song'),
   magic: document.getElementById('view-magic'),
   balloon: document.getElementById('view-balloon'),
-  english: document.getElementById('view-english')
+  english: document.getElementById('view-english'),
+  drawing: document.getElementById('view-drawing')
 };
 
 const el = {
@@ -83,6 +94,7 @@ const el = {
   landingStars: document.getElementById('landing-stars'),
   landingPets: document.getElementById('landing-pets'),
   landingWords: document.getElementById('landing-words'),
+  landingArtworks: document.getElementById('landing-artworks'),
   btnLandingSfx: document.getElementById('btn-landing-sfx'),
 
   totalStars: document.getElementById('total-stars'),
@@ -217,6 +229,8 @@ function syncCandyDisplays() {
   if (el.magicCandies) el.magicCandies.textContent = val;
   const engC = document.getElementById('eng-candies');
   if (engC) engC.textContent = val;
+  const drawC = document.getElementById('draw-candies');
+  if (drawC) drawC.textContent = val;
 }
 
 function persistProgress() {
@@ -239,6 +253,9 @@ function showView(name, pushHistory = true) {
     stopEnglishSpeech();
     if (typeof engState !== 'undefined') engState.readingAll = false;
   }
+  if (name !== 'drawing' && typeof stopMuseumLoop === 'function') {
+    stopMuseumLoop();
+  }
   currentView = name;
   Object.entries(views).forEach(([key, node]) => {
     node.classList.toggle('active', key === name);
@@ -256,6 +273,7 @@ function renderLanding() {
   if (el.landingStars) el.landingStars.textContent = String(totalStars);
   if (el.landingPets) el.landingPets.textContent = String(progress.rescuedPets.length);
   if (el.landingWords) el.landingWords.textContent = String((progress.savedEnglishWords || []).length);
+  if (el.landingArtworks) el.landingArtworks.textContent = String((progress.artworks || []).length);
   if (el.btnLandingSfx) {
     el.btnLandingSfx.textContent = progress.settings.sfx ? '🔊' : '🔇';
     el.btnLandingSfx.classList.toggle('off', !progress.settings.sfx);
@@ -1711,13 +1729,14 @@ window.addEventListener('popstate', (e) => {
     el.stageCard.classList.remove('fever');
     stopSong(false);
     stopEnglishSpeech();
-    if (target === 'home' || target === 'song' || target === 'mix' || target === 'collection' || target === 'magic' || target === 'balloon') {
+    if (target === 'home' || target === 'song' || target === 'mix' || target === 'collection' || target === 'magic' || target === 'balloon' || target === 'drawing') {
       if (target === 'home') renderHome();
       else if (target === 'song') renderSongUI();
       else if (target === 'balloon') renderBalloonSetup();
       else if (target === 'mix') renderMixSetup();
       else if (target === 'collection') renderPlayground();
       else if (target === 'magic') renderMagicUI();
+      else if (target === 'drawing') renderDrawingView();
       showView(target, false);
     } else {
       renderLanding();
@@ -2463,6 +2482,639 @@ document.getElementById('btn-eng-word-save').addEventListener('click', () => {
   } else {
     playTap(progress.settings.sfx);
   }
+});
+
+// ==================== DRAWING PLAYGROUND & ANIMATED MUSEUM ====================
+const drawState = {
+  tab: 'color', // 'color' | 'free' | 'mission' | 'gallery'
+  tool: 'pen', // 'pen' | 'rainbow' | 'sparkle' | 'bucket' | 'stamp' | 'eraser'
+  color: DRAW_COLORS[1], // Red default so coloring starts colorful immediately
+  size: 14,
+  templateDan: 1,
+  bgType: 'white',
+  missionIdx: 0,
+  missionGuide: true,
+  stampId: 'pet1',
+  undoStack: [],
+  drawing: false,
+  lastX: 0,
+  lastY: 0,
+  hue: 0,
+  initialized: false,
+  selectedArtId: null
+};
+
+const drawCanvas = document.getElementById('draw-canvas');
+const drawCtx = drawCanvas ? drawCanvas.getContext('2d', { willReadFrequently: true }) : null;
+const drawEl = {
+  studioPanel: document.getElementById('draw-studio-panel'),
+  galleryPanel: document.getElementById('draw-gallery-panel'),
+  modeBar: document.getElementById('draw-mode-bar'),
+  stampRow: document.getElementById('draw-stamp-row'),
+  palette: document.getElementById('draw-palette'),
+  museumWall: document.getElementById('museum-wall'),
+  museumFloor: document.getElementById('museum-floor'),
+  museumSelectedBar: document.getElementById('museum-selected-bar'),
+  museumSelectedTitle: document.getElementById('museum-selected-title')
+};
+
+const stampImageCache = new Map();
+DRAW_STAMPS.forEach((st) => {
+  if (st.type === 'img') {
+    const im = new Image();
+    im.src = st.src;
+    stampImageCache.set(st.id, im);
+  }
+});
+
+function pushUndoSnapshot() {
+  if (!drawCtx) return;
+  try {
+    const snap = drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
+    drawState.undoStack.push(snap);
+    if (drawState.undoStack.length > 15) drawState.undoStack.shift();
+  } catch {
+    // Ignore snapshot errors
+  }
+}
+
+function resetCanvasForCurrentMode(keepUndo = false) {
+  if (!drawCtx) return;
+  if (!keepUndo) drawState.undoStack = [];
+  const w = drawCanvas.width;
+  const h = drawCanvas.height;
+
+  if (drawState.tab === 'color') {
+    fillBackground(drawCtx, w, h, 'white');
+    drawColoringLineArt(drawCtx, w, h, drawState.templateDan, false);
+  } else if (drawState.tab === 'free') {
+    fillBackground(drawCtx, w, h, drawState.bgType);
+  } else if (drawState.tab === 'mission') {
+    fillBackground(drawCtx, w, h, 'white');
+    if (drawState.missionGuide) {
+      const guideDan = (drawState.missionIdx % 9) + 1;
+      drawColoringLineArt(drawCtx, w, h, guideDan, true);
+    }
+  }
+}
+
+function renderDrawPaletteAndStamps() {
+  drawEl.palette.innerHTML = '';
+  DRAW_COLORS.forEach((hex) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `color-swatch ${drawState.color === hex ? 'active' : ''}`;
+    btn.style.background = hex;
+    btn.ariaLabel = `색상 ${hex}`;
+    btn.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      drawState.color = hex;
+      if (drawState.tool === 'eraser' || drawState.tool === 'rainbow' || drawState.tool === 'stamp') {
+        drawState.tool = 'pen';
+        syncDrawToolButtons();
+      }
+      renderDrawPaletteAndStamps();
+    });
+    drawEl.palette.appendChild(btn);
+  });
+
+  drawEl.stampRow.innerHTML = '';
+  DRAW_STAMPS.forEach((st) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `icon-pill-btn ${drawState.stampId === st.id ? 'active-pill' : ''}`;
+    btn.style.padding = '4px 8px';
+    if (st.type === 'img') {
+      btn.innerHTML = `<img src="${st.src}" style="width:20px;height:20px;object-fit:contain;" alt="${st.label}" />`;
+    } else {
+      btn.textContent = st.emoji;
+    }
+    btn.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      drawState.stampId = st.id;
+      renderDrawPaletteAndStamps();
+    });
+    drawEl.stampRow.appendChild(btn);
+  });
+}
+
+function syncDrawToolButtons() {
+  document.querySelectorAll('.draw-tool-btn').forEach((btn) => {
+    btn.classList.toggle('active-pill', btn.dataset.dtool === drawState.tool);
+  });
+  drawEl.stampRow.style.display = drawState.tool === 'stamp' ? 'flex' : 'none';
+  document.querySelectorAll('.draw-size-btn').forEach((btn) => {
+    btn.classList.toggle('active-pill', Number(btn.dataset.size) === drawState.size);
+  });
+}
+
+function renderDrawModeBar() {
+  drawEl.modeBar.innerHTML = '';
+  if (drawState.tab === 'color') {
+    COLORING_TEMPLATES.forEach((tpl) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `draw-chip ${drawState.templateDan === tpl.dan ? 'active' : ''}`;
+      btn.innerHTML = `<img src="${TABLE_MAP[tpl.dan].petIcon}" style="width:18px;height:18px;object-fit:contain;" alt="" /> ${tpl.name}`;
+      btn.addEventListener('click', () => {
+        playTap(progress.settings.sfx);
+        drawState.templateDan = tpl.dan;
+        renderDrawModeBar();
+        resetCanvasForCurrentMode();
+      });
+      drawEl.modeBar.appendChild(btn);
+    });
+  } else if (drawState.tab === 'free') {
+    [
+      { id: 'white', label: '📄 흰종이' },
+      { id: 'sky', label: '🌤️ 하늘' },
+      { id: 'meadow', label: '🌿 초원' },
+      { id: 'night', label: '🌙 별밤' }
+    ].forEach((bg) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `draw-chip ${drawState.bgType === bg.id ? 'active' : ''}`;
+      btn.textContent = bg.label;
+      btn.addEventListener('click', () => {
+        playTap(progress.settings.sfx);
+        drawState.bgType = bg.id;
+        renderDrawModeBar();
+        resetCanvasForCurrentMode();
+      });
+      drawEl.modeBar.appendChild(btn);
+    });
+  } else if (drawState.tab === 'mission') {
+    const promptPill = document.createElement('span');
+    promptPill.className = 'draw-chip active';
+    promptPill.textContent = DRAW_MISSIONS[drawState.missionIdx];
+    drawEl.modeBar.appendChild(promptPill);
+
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'draw-chip';
+    nextBtn.textContent = '🎲 다른 미션';
+    nextBtn.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      drawState.missionIdx = (drawState.missionIdx + 1) % DRAW_MISSIONS.length;
+      renderDrawModeBar();
+      resetCanvasForCurrentMode();
+    });
+    drawEl.modeBar.appendChild(nextBtn);
+
+    const guideBtn = document.createElement('button');
+    guideBtn.type = 'button';
+    guideBtn.className = `draw-chip ${drawState.missionGuide ? 'active' : ''}`;
+    guideBtn.textContent = drawState.missionGuide ? '✏️ 밑그림 ON' : '✏️ 밑그림 OFF';
+    guideBtn.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      drawState.missionGuide = !drawState.missionGuide;
+      renderDrawModeBar();
+      resetCanvasForCurrentMode();
+    });
+    drawEl.modeBar.appendChild(guideBtn);
+  }
+}
+
+// Animated Character Museum Loop
+let museumVisitors = [];
+let museumRafId = null;
+let museumLastTs = 0;
+
+function stopMuseumLoop() {
+  if (museumRafId) {
+    cancelAnimationFrame(museumRafId);
+    museumRafId = null;
+  }
+  museumLastTs = 0;
+}
+
+function triggerVisitorAdmire(vState, customCheer = null) {
+  const cheers = vState.visitor.cheers;
+  const text = customCheer || cheers[Math.floor(Math.random() * cheers.length)];
+  vState.bubbleNode.textContent = `${vState.visitor.name}: ${text}`;
+  vState.bubbleNode.classList.add('show');
+  vState.spriteNode.classList.add('admiring');
+  vState.pauseLeft = 2.6;
+}
+
+function startMuseumLoop() {
+  stopMuseumLoop();
+  drawEl.museumFloor.innerHTML = '';
+  const picked = GALLERY_VISITORS.slice(0, 4);
+
+  museumVisitors = picked.map((visitor, idx) => {
+    const xPct = 18 + idx * 21;
+    const node = document.createElement('div');
+    node.className = 'museum-visitor';
+    node.style.left = `${xPct}%`;
+
+    const bubbleNode = document.createElement('div');
+    bubbleNode.className = 'visitor-bubble';
+    bubbleNode.textContent = '';
+
+    const spriteNode = document.createElement('div');
+    spriteNode.className = 'visitor-sprite';
+    spriteNode.innerHTML = `<img src="${visitor.icon}" alt="${visitor.name}" />`;
+
+    node.appendChild(bubbleNode);
+    node.appendChild(spriteNode);
+    drawEl.museumFloor.appendChild(node);
+
+    const state = {
+      visitor,
+      xPct,
+      dir: idx % 2 === 0 ? 1 : -1,
+      speed: 8 + idx * 1.4,
+      pauseLeft: idx === 0 && (progress.artworks || []).length > 0 ? 2.2 : 0,
+      targetPct: null,
+      node,
+      spriteNode,
+      bubbleNode
+    };
+
+    if (state.pauseLeft > 0) {
+      triggerVisitorAdmire(state);
+    }
+
+    node.addEventListener('click', () => {
+      playHeart(progress.settings.sfx);
+      spawnConfetti(['💖', '✨', '🎨']);
+      triggerVisitorAdmire(state);
+    });
+
+    return state;
+  });
+
+  const tick = (ts) => {
+    if (currentView !== 'drawing' || drawState.tab !== 'gallery') {
+      museumRafId = null;
+      return;
+    }
+    if (!museumLastTs) museumLastTs = ts;
+    const dt = Math.min(0.05, (ts - museumLastTs) / 1000);
+    museumLastTs = ts;
+
+    const hasArt = (progress.artworks || []).length > 0;
+    museumVisitors.forEach((v) => {
+      if (v.pauseLeft > 0) {
+        v.pauseLeft -= dt;
+        if (v.pauseLeft <= 0) {
+          v.bubbleNode.classList.remove('show');
+          v.spriteNode.classList.remove('admiring');
+        }
+        return;
+      }
+
+      if (v.targetPct !== null) {
+        const diff = v.targetPct - v.xPct;
+        if (Math.abs(diff) <= 1.8) {
+          v.xPct = v.targetPct;
+          v.targetPct = null;
+          v.node.style.left = `${v.xPct}%`;
+          triggerVisitorAdmire(v);
+          return;
+        }
+        v.dir = diff > 0 ? 1 : -1;
+        v.xPct += v.dir * 18 * dt;
+      } else {
+        v.xPct += v.dir * v.speed * dt;
+        if (v.xPct >= 88) {
+          v.xPct = 88;
+          v.dir = -1;
+        } else if (v.xPct <= 12) {
+          v.xPct = 12;
+          v.dir = 1;
+        }
+        if (hasArt && Math.random() < 0.007) {
+          triggerVisitorAdmire(v);
+        }
+      }
+
+      v.node.style.left = `${v.xPct}%`;
+      const img = v.spriteNode.querySelector('img');
+      if (img) img.style.transform = v.dir < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+    });
+
+    museumRafId = requestAnimationFrame(tick);
+  };
+
+  museumRafId = requestAnimationFrame(tick);
+}
+
+function renderMuseumGallery() {
+  const list = progress.artworks || [];
+  drawEl.museumWall.innerHTML = '';
+
+  if (list.length === 0) {
+    drawEl.museumWall.innerHTML = `
+      <div class="museum-empty">
+        아직 전시된 그림이 없어!<br />
+        🖍️ 색칠이나 ✏️ 자유 그리기를 한 뒤 <b>전시관에 걸기</b>를 눌러봐!
+      </div>
+    `;
+    drawEl.museumSelectedBar.style.display = 'none';
+    drawState.selectedArtId = null;
+  } else {
+    if (!drawState.selectedArtId || !list.some((a) => a.id === drawState.selectedArtId)) {
+      drawState.selectedArtId = list[0].id;
+    }
+    list.forEach((art, idx) => {
+      const frame = document.createElement('button');
+      frame.type = 'button';
+      frame.className = `museum-frame ${drawState.selectedArtId === art.id ? 'selected' : ''}`;
+      frame.innerHTML = `
+        <img src="${art.dataUrl}" alt="${art.title}" />
+        <div class="museum-plate">${art.title}</div>
+      `;
+      frame.addEventListener('click', () => {
+        playHeart(progress.settings.sfx);
+        drawState.selectedArtId = art.id;
+        renderMuseumGallery();
+        // Send nearest walking visitor over to admire this artwork
+        if (museumVisitors.length > 0) {
+          const spotPct = Math.min(82, Math.max(18, 22 + ((idx % 4) * 20)));
+          const nearest = museumVisitors.reduce((best, cur) =>
+            Math.abs(cur.xPct - spotPct) < Math.abs(best.xPct - spotPct) ? cur : best
+          );
+          nearest.pauseLeft = 0;
+          nearest.bubbleNode.classList.remove('show');
+          nearest.spriteNode.classList.remove('admiring');
+          nearest.targetPct = spotPct;
+          spawnConfetti(['💖', '✨', '⭐']);
+        }
+      });
+      drawEl.museumWall.appendChild(frame);
+    });
+
+    const sel = list.find((a) => a.id === drawState.selectedArtId);
+    if (sel) {
+      drawEl.museumSelectedTitle.textContent = `🖼️ ${sel.title}`;
+      drawEl.museumSelectedBar.style.display = 'flex';
+    }
+  }
+}
+
+function renderDrawingView() {
+  document.querySelectorAll('[data-dtab]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.dtab === drawState.tab);
+  });
+
+  const isGallery = drawState.tab === 'gallery';
+  drawEl.studioPanel.style.display = isGallery ? 'none' : 'block';
+  drawEl.galleryPanel.style.display = isGallery ? 'block' : 'none';
+
+  if (isGallery) {
+    renderMuseumGallery();
+    startMuseumLoop();
+  } else {
+    stopMuseumLoop();
+    renderDrawModeBar();
+    renderDrawPaletteAndStamps();
+    syncDrawToolButtons();
+    if (!drawState.initialized) {
+      drawState.initialized = true;
+      resetCanvasForCurrentMode();
+    }
+  }
+}
+
+function getCanvasPoint(e) {
+  const rect = drawCanvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (drawCanvas.width / rect.width),
+    y: (e.clientY - rect.top) * (drawCanvas.height / rect.height)
+  };
+}
+
+function drawStampAt(x, y) {
+  const st = DRAW_STAMPS.find((s) => s.id === drawState.stampId) || DRAW_STAMPS[0];
+  const sz = drawState.size * 4.5;
+  drawCtx.save();
+  if (st.type === 'img') {
+    const im = stampImageCache.get(st.id);
+    if (im && im.complete) {
+      drawCtx.drawImage(im, x - sz / 2, y - sz / 2, sz, sz);
+    }
+  } else {
+    drawCtx.font = `${Math.round(sz)}px sans-serif`;
+    drawCtx.textAlign = 'center';
+    drawCtx.textBaseline = 'middle';
+    drawCtx.fillText(st.emoji, x, y);
+  }
+  drawCtx.restore();
+}
+
+function drawSparklesAlong(x, y) {
+  const icons = ['✦', '★', '●'];
+  drawCtx.save();
+  for (let i = 0; i < 3; i++) {
+    const ox = (Math.random() - 0.5) * drawState.size * 2.4;
+    const oy = (Math.random() - 0.5) * drawState.size * 2.4;
+    drawCtx.fillStyle = `hsl(${Math.floor(Math.random() * 360)}, 90%, 62%)`;
+    drawCtx.font = `${Math.round(10 + Math.random() * 12)}px sans-serif`;
+    drawCtx.fillText(icons[i % icons.length], x + ox, y + oy);
+  }
+  drawCtx.restore();
+}
+
+if (drawCanvas && drawCtx) {
+  drawCanvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const pt = getCanvasPoint(e);
+    pushUndoSnapshot();
+
+    if (drawState.tool === 'bucket') {
+      const filled = floodFillCanvas(drawCtx, pt.x, pt.y, drawState.color);
+      if (filled) playTap(progress.settings.sfx);
+      return;
+    }
+    if (drawState.tool === 'stamp') {
+      drawStampAt(pt.x, pt.y);
+      playHeart(progress.settings.sfx);
+      return;
+    }
+
+    drawCanvas.setPointerCapture(e.pointerId);
+    drawState.drawing = true;
+    drawState.lastX = pt.x;
+    drawState.lastY = pt.y;
+
+    drawCtx.save();
+    drawCtx.lineCap = 'round';
+    drawCtx.lineJoin = 'round';
+    drawCtx.lineWidth = drawState.size;
+    drawCtx.strokeStyle =
+      drawState.tool === 'eraser'
+        ? '#FFFFFF'
+        : drawState.tool === 'rainbow'
+        ? `hsl(${drawState.hue}, 90%, 55%)`
+        : drawState.color;
+    drawCtx.beginPath();
+    drawCtx.moveTo(pt.x, pt.y);
+    drawCtx.lineTo(pt.x + 0.1, pt.y + 0.1);
+    drawCtx.stroke();
+    drawCtx.restore();
+
+    if (drawState.tool === 'sparkle') {
+      drawSparklesAlong(pt.x, pt.y);
+    }
+  });
+
+  drawCanvas.addEventListener('pointermove', (e) => {
+    if (!drawState.drawing) return;
+    e.preventDefault();
+    const pt = getCanvasPoint(e);
+
+    if (drawState.tool === 'rainbow') {
+      drawState.hue = (drawState.hue + 8) % 360;
+    }
+
+    drawCtx.save();
+    drawCtx.lineCap = 'round';
+    drawCtx.lineJoin = 'round';
+    drawCtx.lineWidth = drawState.size;
+    drawCtx.strokeStyle =
+      drawState.tool === 'eraser'
+        ? '#FFFFFF'
+        : drawState.tool === 'rainbow'
+        ? `hsl(${drawState.hue}, 90%, 55%)`
+        : drawState.color;
+    drawCtx.beginPath();
+    drawCtx.moveTo(drawState.lastX, drawState.lastY);
+    drawCtx.lineTo(pt.x, pt.y);
+    drawCtx.stroke();
+    drawCtx.restore();
+
+    if (drawState.tool === 'sparkle') {
+      drawSparklesAlong(pt.x, pt.y);
+    }
+
+    drawState.lastX = pt.x;
+    drawState.lastY = pt.y;
+  });
+
+  const endStroke = () => {
+    drawState.drawing = false;
+  };
+  drawCanvas.addEventListener('pointerup', endStroke);
+  drawCanvas.addEventListener('pointercancel', endStroke);
+}
+
+document.getElementById('btn-go-drawing').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  renderDrawingView();
+  showView('drawing');
+});
+
+document.getElementById('btn-draw-back').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  stopMuseumLoop();
+  goLandingFromUi();
+});
+
+document.querySelectorAll('[data-dtab]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    const prevTab = drawState.tab;
+    drawState.tab = btn.dataset.dtab;
+    if (drawState.tab !== 'gallery' && prevTab !== drawState.tab) {
+      resetCanvasForCurrentMode();
+    }
+    renderDrawingView();
+  });
+});
+
+document.querySelectorAll('.draw-tool-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    drawState.tool = btn.dataset.dtool;
+    syncDrawToolButtons();
+  });
+});
+
+document.querySelectorAll('.draw-size-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    drawState.size = Number(btn.dataset.size);
+    syncDrawToolButtons();
+  });
+});
+
+document.getElementById('btn-draw-undo').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  if (drawState.undoStack.length > 0 && drawCtx) {
+    const prev = drawState.undoStack.pop();
+    drawCtx.putImageData(prev, 0, 0);
+  }
+});
+
+document.getElementById('btn-draw-clear').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  pushUndoSnapshot();
+  resetCanvasForCurrentMode(true);
+});
+
+document.getElementById('btn-draw-save-gallery').addEventListener('click', () => {
+  if (!drawCanvas) return;
+  const thumb = document.createElement('canvas');
+  thumb.width = 400;
+  thumb.height = 320;
+  const tctx = thumb.getContext('2d');
+  tctx.drawImage(drawCanvas, 0, 0, thumb.width, thumb.height);
+  const dataUrl = thumb.toDataURL('image/jpeg', 0.82);
+
+  const tpl = COLORING_TEMPLATES.find((c) => c.dan === drawState.templateDan);
+  const title =
+    drawState.tab === 'color'
+      ? `${tpl ? tpl.name : '캐릭터'} 색칠`
+      : drawState.tab === 'mission'
+      ? `미션 그림 #${(progress.artworks || []).length + 1}`
+      : `자유 그림 #${(progress.artworks || []).length + 1}`;
+
+  const newArt = {
+    id: `art_${Date.now()}`,
+    title,
+    dataUrl,
+    date: new Date().toISOString()
+  };
+
+  progress.artworks = [newArt, ...(progress.artworks || [])].slice(0, 12);
+  progress.candies += 3;
+  persistProgress();
+  playFanfare(progress.settings.sfx);
+  spawnConfetti(['🎨', '🖼️', 'HACHI', '✨']);
+
+  drawState.selectedArtId = newArt.id;
+  drawState.tab = 'gallery';
+  renderDrawingView();
+});
+
+document.getElementById('btn-draw-download').addEventListener('click', () => {
+  if (!drawCanvas) return;
+  playTap(progress.settings.sfx);
+  const link = document.createElement('a');
+  link.download = `chiikawa-art-${Date.now()}.png`;
+  link.href = drawCanvas.toDataURL('image/png');
+  link.click();
+});
+
+document.getElementById('btn-museum-download').addEventListener('click', () => {
+  const art = (progress.artworks || []).find((a) => a.id === drawState.selectedArtId);
+  if (!art) return;
+  playTap(progress.settings.sfx);
+  const link = document.createElement('a');
+  link.download = `museum-${art.id}.jpg`;
+  link.href = art.dataUrl;
+  link.click();
+});
+
+document.getElementById('btn-museum-delete').addEventListener('click', () => {
+  if (!drawState.selectedArtId) return;
+  playTap(progress.settings.sfx);
+  progress.artworks = (progress.artworks || []).filter((a) => a.id !== drawState.selectedArtId);
+  drawState.selectedArtId = null;
+  persistProgress();
+  renderMuseumGallery();
 });
 
 if ('serviceWorker' in navigator) {
