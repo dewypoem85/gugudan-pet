@@ -39,7 +39,7 @@ import {
 
 const progress = loadProgress();
 const HACHI_IMG = '<img src="./icons/hachiware.svg" class="hachi-icon" alt="하치와레" />';
-let selectedHomeMode = 'battle'; // 'jump' | 'battle'
+let selectedHomeMode = 'jump'; // 'jump' | 'battle'
 let selectedMixDans = new Set([2, 3, 4, 5]);
 let selectedPlaygroundDan = null;
 let session = null;
