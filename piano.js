@@ -1,3 +1,5 @@
+import { getAudioContext } from './audio.js';
+
 export const PIANO_KEYS = [
   { idx: 0, note: 'C4', label: '도', freq: 261.63, color: '#FF6B6B', dark: '#DC2626' },
   { idx: 1, note: 'D4', label: '레', freq: 293.66, color: '#FF9F43', dark: '#D97706' },
@@ -56,23 +58,7 @@ export const PIANO_SONGS = [
   }
 ];
 
-let pianoCtx = null;
-
-function getPianoCtx() {
-  if (typeof window === 'undefined') return null;
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if (!Ctx) return null;
-  if (!pianoCtx) pianoCtx = new Ctx();
-  if (pianoCtx.state === 'suspended') {
-    pianoCtx.resume().catch(() => {});
-  }
-  return pianoCtx;
-}
-
-export function playPianoNote(freq, instrument = 'piano', enabled = true) {
-  if (!enabled) return;
-  const ctx = getPianoCtx();
-  if (!ctx) return;
+function schedulePianoNote(ctx, freq, instrument) {
   try {
     const now = ctx.currentTime;
     const master = ctx.createGain();
@@ -138,5 +124,16 @@ export function playPianoNote(freq, instrument = 'piano', enabled = true) {
     }
   } catch {
     // Ignore audio errors
+  }
+}
+
+export function playPianoNote(freq, instrument = 'piano', enabled = true) {
+  if (!enabled) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  if (ctx.state === 'suspended') {
+    ctx.resume().then(() => schedulePianoNote(ctx, freq, instrument)).catch(() => {});
+  } else {
+    schedulePianoNote(ctx, freq, instrument);
   }
 }

@@ -70,10 +70,17 @@ function loadTesseract() {
     script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
     script.async = true;
     script.onload = () => {
-      if (window.Tesseract) resolve(window.Tesseract);
-      else reject(new Error('Tesseract load failed'));
+      if (window.Tesseract) {
+        resolve(window.Tesseract);
+      } else {
+        tesseractPromise = null;
+        reject(new Error('Tesseract load failed'));
+      }
     };
-    script.onerror = () => reject(new Error('Tesseract script error'));
+    script.onerror = () => {
+      tesseractPromise = null;
+      reject(new Error('Tesseract script error'));
+    };
     document.head.appendChild(script);
   });
   return tesseractPromise;
@@ -296,7 +303,15 @@ function getEnglishVoice() {
   return cachedEnVoice;
 }
 
+let pendingEnTimer = null;
+let activeEnUtter = null;
+
 export function stopEnglishSpeech() {
+  if (pendingEnTimer) {
+    clearTimeout(pendingEnTimer);
+    pendingEnTimer = null;
+  }
+  activeEnUtter = null;
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     window.speechSynthesis.cancel();
@@ -310,8 +325,13 @@ export function speakEnglish(text, { rate = 0.85, onEnd = null } = {}) {
     if (onEnd) onEnd();
     return;
   }
+  if (pendingEnTimer) {
+    clearTimeout(pendingEnTimer);
+    pendingEnTimer = null;
+  }
   const synth = window.speechSynthesis;
   const doSpeak = () => {
+    pendingEnTimer = null;
     try {
       if (synth.paused) synth.resume();
       const utter = new SpeechSynthesisUtterance(text);
@@ -321,10 +341,13 @@ export function speakEnglish(text, { rate = 0.85, onEnd = null } = {}) {
       utter.rate = rate;
       utter.pitch = 1.05;
       utter.volume = 1.0;
-      if (onEnd) {
-        utter.onend = () => onEnd();
-        utter.onerror = () => onEnd();
-      }
+      activeEnUtter = utter;
+      const finish = () => {
+        if (activeEnUtter === utter) activeEnUtter = null;
+        if (onEnd) onEnd();
+      };
+      utter.onend = finish;
+      utter.onerror = finish;
       synth.speak(utter);
     } catch {
       if (onEnd) onEnd();
@@ -333,7 +356,7 @@ export function speakEnglish(text, { rate = 0.85, onEnd = null } = {}) {
 
   if (synth.speaking || synth.pending) {
     synth.cancel();
-    setTimeout(doSpeak, 45);
+    pendingEnTimer = setTimeout(doSpeak, 35);
   } else {
     doSpeak();
   }

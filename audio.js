@@ -1,5 +1,8 @@
 let audioCtx = null;
 let cachedKoVoice = null;
+let ttsPrimed = false;
+let pendingKoTimer = null;
+let activeKoUtter = null;
 
 function refreshKoreanVoice() {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
@@ -32,6 +35,10 @@ function ensureAudioContext() {
   return audioCtx;
 }
 
+export function getAudioContext() {
+  return ensureAudioContext();
+}
+
 export function unlockAudio() {
   const ctx = ensureAudioContext();
   if (ctx) {
@@ -49,6 +56,19 @@ export function unlockAudio() {
     }
   }
   refreshKoreanVoice();
+  if (!ttsPrimed && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    ttsPrimed = true;
+    try {
+      const synth = window.speechSynthesis;
+      if (!synth.speaking && !synth.pending) {
+        const u = new SpeechSynthesisUtterance('');
+        u.volume = 0;
+        synth.speak(u);
+      }
+    } catch {
+      // Ignore TTS prime errors
+    }
+  }
 }
 
 function scheduleTone(ctx, freq, startOffset, duration, type = 'sine', peakGain = 0.16) {
@@ -174,6 +194,20 @@ export function playMagicSparkle(enabled = true) {
   });
 }
 
+export function stopKoreanSpeech() {
+  if (pendingKoTimer) {
+    clearTimeout(pendingKoTimer);
+    pendingKoTimer = null;
+  }
+  activeKoUtter = null;
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+  } catch {
+    // Ignore cancel errors
+  }
+}
+
 export function speakKorean(text, enabled = true, opts = {}) {
   if (!enabled) return;
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -181,7 +215,13 @@ export function speakKorean(text, enabled = true, opts = {}) {
     const synth = window.speechSynthesis;
     const { rate = 1.0, pitch = 1.2, interrupt = true } = opts;
 
+    if (pendingKoTimer) {
+      clearTimeout(pendingKoTimer);
+      pendingKoTimer = null;
+    }
+
     const doSpeak = () => {
+      pendingKoTimer = null;
       try {
         if (synth.paused) synth.resume();
         const utter = new SpeechSynthesisUtterance(text);
@@ -191,6 +231,12 @@ export function speakKorean(text, enabled = true, opts = {}) {
         utter.rate = rate;
         utter.pitch = pitch;
         utter.volume = 1.0;
+        activeKoUtter = utter;
+        const clearRef = () => {
+          if (activeKoUtter === utter) activeKoUtter = null;
+        };
+        utter.onend = clearRef;
+        utter.onerror = clearRef;
         synth.speak(utter);
       } catch {
         // Ignore TTS failures
@@ -200,7 +246,7 @@ export function speakKorean(text, enabled = true, opts = {}) {
     if (interrupt && (synth.speaking || synth.pending)) {
       synth.cancel();
       // Delay slightly so Chromium does not drop the new utterance after cancel()
-      setTimeout(doSpeak, 45);
+      pendingKoTimer = setTimeout(doSpeak, 35);
     } else {
       doSpeak();
     }

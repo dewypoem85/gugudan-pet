@@ -64,7 +64,8 @@ import {
   playHeart,
   playSongBeat,
   playMagicSparkle,
-  speakKorean
+  speakKorean,
+  stopKoreanSpeech
 } from './audio.js';
 
 const progress = loadProgress();
@@ -84,7 +85,8 @@ const songState = {
   pausedForBlank: false,
   verseIndex: 0, // 0..8 -> b = 1..9
   beatIndex: 0,  // 0..3
-  timerId: null
+  timerId: null,
+  blankTimerId: null
 };
 
 const magicState = {
@@ -92,7 +94,8 @@ const magicState = {
   foldedFinger: 3, // 1..9
   quizTarget: 3,
   quizFolded: false,
-  quizLocked: false
+  quizLocked: false,
+  quizTimerId: null
 };
 
 const views = {
@@ -243,7 +246,15 @@ function syncBgmState() {
 }
 
 if (typeof document !== 'undefined') {
-  document.addEventListener('visibilitychange', syncBgmState);
+  document.addEventListener('visibilitychange', () => {
+    syncBgmState();
+    if (document.hidden && songState.playing) {
+      stopSong(true);
+    }
+    if (balloonGame && !document.hidden) {
+      balloonGame.lastTs = 0;
+    }
+  });
 }
 
 if (!history.state || !history.state.view) {
@@ -275,7 +286,17 @@ function persistProgress() {
   syncCandyDisplays();
 }
 
+function clearSessionTimers() {
+  if (session && session.timerId) {
+    clearTimeout(session.timerId);
+    session.timerId = null;
+  }
+}
+
 function showView(name, pushHistory = true) {
+  if (name !== 'play') {
+    clearSessionTimers();
+  }
   if (name !== 'balloon' && typeof stopBalloonGame === 'function') {
     stopBalloonGame();
   }
@@ -285,21 +306,52 @@ function showView(name, pushHistory = true) {
   if (name !== 'match' && typeof stopMatchGame === 'function') {
     stopMatchGame();
   }
-  if (name !== 'song') {
+  if (name !== 'song' && (currentView === 'song' || songState.playing || songState.pausedForBlank)) {
     stopSong(false);
     if (el.songYtIframe && el.songYtIframe.src) {
       el.songYtIframe.src = '';
     }
   }
-  if (name !== 'english') {
+  if (name !== 'english' && (currentView === 'english' || (typeof engState !== 'undefined' && engState.readingAll))) {
+    if (typeof engState !== 'undefined') {
+      engState.readRunId += 1;
+      if (engState.readTimerId) {
+        clearTimeout(engState.readTimerId);
+        engState.readTimerId = null;
+      }
+      engState.readingAll = false;
+    }
     stopEnglishSpeech();
-    if (typeof engState !== 'undefined') engState.readingAll = false;
+  }
+  if (name !== 'magic' && magicState.quizTimerId) {
+    clearTimeout(magicState.quizTimerId);
+    magicState.quizTimerId = null;
   }
   if (name !== 'drawing' && typeof stopMuseumLoop === 'function') {
     stopMuseumLoop();
   }
+  if (name !== 'clock' && typeof clockState !== 'undefined') {
+    if (clockState.timerId) {
+      clearTimeout(clockState.timerId);
+      clockState.timerId = null;
+    }
+    clockState.missionLocked = false;
+  }
   if (name !== 'piano' && typeof stopPianoDemo === 'function') {
     stopPianoDemo();
+  }
+  if (name !== 'korean' && typeof korState !== 'undefined') {
+    if (korState.chainTimerId) {
+      clearTimeout(korState.chainTimerId);
+      korState.chainTimerId = null;
+    }
+    if (korState.dictTimerId) {
+      clearTimeout(korState.dictTimerId);
+      korState.dictTimerId = null;
+    }
+    korState.chainLocked = false;
+    korState.dictLocked = false;
+    if (currentView === 'korean') stopKoreanSpeech();
   }
   currentView = name;
   Object.entries(views).forEach(([key, node]) => {
@@ -329,10 +381,12 @@ function renderLanding() {
 }
 
 function goLandingFromUi() {
+  clearSessionTimers();
   session = null;
   el.stageCard.classList.remove('fever');
   stopSong(false);
   stopEnglishSpeech();
+  stopKoreanSpeech();
   renderLanding();
   showView('landing', false);
   if (history.state && history.state.view !== 'landing') {
@@ -341,6 +395,7 @@ function goLandingFromUi() {
 }
 
 function goHomeFromUi() {
+  clearSessionTimers();
   session = null;
   el.stageCard.classList.remove('fever');
   stopSong(false);
@@ -443,6 +498,7 @@ function shuffle(arr) {
 }
 
 function startTableSession(dan, mode) {
+  clearSessionTimers();
   const bs = mode === 'jump'
     ? [1, 2, 3, 4, 5, 6, 7, 8, 9]
     : shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
@@ -451,7 +507,8 @@ function startTableSession(dan, mode) {
     id: `${dan}x${b}_${idx}`,
     dan,
     b,
-    requeuedCount: 0
+    requeuedCount: 0,
+    countedDone: false
   }));
 
   session = {
@@ -469,7 +526,8 @@ function startTableSession(dan, mode) {
     hintOpen: mode === 'jump',
     locked: false,
     keypadValue: '',
-    currentChoices: []
+    currentChoices: [],
+    timerId: null
   };
 
   showView('play');
@@ -477,6 +535,7 @@ function startTableSession(dan, mode) {
 }
 
 function startMixSession() {
+  clearSessionTimers();
   const dans = [...selectedMixDans].sort((a, b) => a - b);
   const pool = [];
   for (const d of dans) {
@@ -484,11 +543,16 @@ function startMixSession() {
       pool.push({ dan: d, b });
     }
   }
+  if (pool.length < 10 && pool.length > 0) {
+    const extra = pool[Math.floor(Math.random() * pool.length)];
+    pool.push({ ...extra });
+  }
   const picked = shuffle(pool).slice(0, 10).map((item, idx) => ({
     id: `mix_${item.dan}x${item.b}_${idx}`,
     dan: item.dan,
     b: item.b,
-    requeuedCount: 0
+    requeuedCount: 0,
+    countedDone: false
   }));
 
   session = {
@@ -506,7 +570,8 @@ function startMixSession() {
     hintOpen: false,
     locked: false,
     keypadValue: '',
-    currentChoices: []
+    currentChoices: [],
+    timerId: null
   };
 
   showView('play');
@@ -724,11 +789,13 @@ function handleAnswer(value, clickedBtn = null) {
     }
 
     session.queue.shift();
-    if (q.requeuedCount === 0) {
+    if (!q.countedDone) {
+      q.countedDone = true;
       session.completedUnique += 1;
     }
 
-    setTimeout(() => {
+    clearSessionTimers();
+    session.timerId = setTimeout(() => {
       if (session) renderCurrentQuestion();
     }, 950);
   } else {
@@ -758,20 +825,18 @@ function handleAnswer(value, clickedBtn = null) {
       speakKorean(`아깝다! ${getGugudanChant(q.dan, q.b)}!`, true);
     }
 
+    clearSessionTimers();
     if (session.mode !== 'jump' && q.requeuedCount < 2) {
       const current = session.queue.shift();
-      if (current.requeuedCount === 0) {
-        session.completedUnique += 1;
-      }
       current.requeuedCount += 1;
       const insertAt = Math.min(2, session.queue.length);
       session.queue.splice(insertAt, 0, current);
 
-      setTimeout(() => {
+      session.timerId = setTimeout(() => {
         if (session) renderCurrentQuestion();
       }, 1600);
     } else {
-      setTimeout(() => {
+      session.timerId = setTimeout(() => {
         if (!session) return;
         session.locked = false;
         if (clickedBtn) clickedBtn.classList.remove('wrong-flash');
@@ -1047,17 +1112,23 @@ function renderPlayground(customSpeech = null) {
 }
 
 // Global event listeners
-document.addEventListener('pointerdown', () => {
+document.addEventListener('pointerdown', (e) => {
   unlockAudio();
   bgmUnlocked = true;
-  syncBgmState();
+  if (!e.target?.closest?.('#btn-landing-sfx, #btn-toggle-sfx')) {
+    syncBgmState();
+  }
 });
 
 el.btnToggleSfx.addEventListener('click', () => {
   progress.settings.sfx = !progress.settings.sfx;
   persistProgress();
   updateAudioButtons();
+  renderLanding();
   syncBgmState();
+  if (songAudio) {
+    songAudio.muted = !progress.settings.sfx;
+  }
   playTap(progress.settings.sfx);
 });
 
@@ -1068,6 +1139,8 @@ el.btnToggleVoice.addEventListener('click', () => {
   playTap(progress.settings.sfx);
   if (progress.settings.voice) {
     speakKorean('구구단 소리 켜짐!', true);
+  } else {
+    stopKoreanSpeech();
   }
 });
 
@@ -1243,6 +1316,8 @@ function renderSongUI() {
   el.songYoutubeBox.style.display = isYt ? 'block' : 'none';
 
   if (isYt) {
+    el.songChoices.style.display = 'none';
+    el.songChoices.innerHTML = '';
     const embedUrl = `https://www.youtube.com/embed/${songState.ytId}?rel=0`;
     if (el.songYtIframe.src !== embedUrl) {
       el.songYtIframe.src = embedUrl;
@@ -1361,7 +1436,9 @@ function showSongBlankChoices() {
           speakKorean(parts[2], true);
         }
 
-        setTimeout(() => {
+        if (songState.blankTimerId) clearTimeout(songState.blankTimerId);
+        songState.blankTimerId = setTimeout(() => {
+          songState.blankTimerId = null;
           if (!views.song.classList.contains('active')) return;
           if (songState.verseIndex >= 8) {
             finishSongLoop();
@@ -1462,25 +1539,66 @@ function syncSongAudioUi() {
   }
 }
 
+function fallbackToSynthSong() {
+  if (!songState.playing || songState.mode !== 'sing') return;
+  if (songState.timerId) {
+    clearInterval(songState.timerId);
+    songState.timerId = null;
+  }
+  stepSongBeat();
+  if (songState.playing) {
+    songState.timerId = setInterval(stepSongBeat, TEMPO_MS[songState.tempo]);
+  }
+}
+
 function startSong() {
   if (songState.timerId) clearInterval(songState.timerId);
+  if (songState.blankTimerId) {
+    clearTimeout(songState.blankTimerId);
+    songState.blankTimerId = null;
+  }
   songState.playing = true;
   songState.pausedForBlank = false;
   lastSongBeatKey = '';
 
   if (songState.mode === 'sing' && songAudio) {
     const targetSrc = `./songs/dan${songState.dan}.mp3?v=20`;
-    if (!songAudio.src.endsWith(`songs/dan${songState.dan}.mp3?v=20`)) {
+    const isSameSrc = songAudio.src.endsWith(`songs/dan${songState.dan}.mp3?v=20`);
+    const applySongProps = () => {
+      songAudio.playbackRate = TEMPO_RATE[songState.tempo];
+      const desiredTime = songState.verseIndex * SONG_VERSE_SEC;
+      if (Math.abs((songAudio.currentTime || 0) - desiredTime) > 0.25) {
+        try {
+          songAudio.currentTime = desiredTime;
+        } catch {
+          // Ignore seek errors
+        }
+      }
+    };
+
+    if (!isSameSrc) {
       songAudio.src = targetSrc;
     }
-    songAudio.playbackRate = TEMPO_RATE[songState.tempo];
-    songAudio.muted = !progress.settings.sfx && !progress.settings.voice;
-    try {
-      songAudio.currentTime = songState.verseIndex * SONG_VERSE_SEC;
-    } catch {
-      // Ignore seek before metadata ready
+    songAudio.volume = 1.0;
+    songAudio.muted = !progress.settings.sfx;
+    if (songAudio.readyState >= 1) {
+      applySongProps();
+    } else {
+      songAudio.addEventListener('loadedmetadata', applySongProps, { once: true });
     }
-    songAudio.play().catch(() => {});
+
+    songAudio.onerror = () => fallbackToSynthSong();
+    const playPromise = songAudio.play();
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise
+        .then(() => {
+          if (songState.playing && songState.mode === 'sing') {
+            songAudio.playbackRate = TEMPO_RATE[songState.tempo];
+          }
+        })
+        .catch(() => fallbackToSynthSong());
+    }
+
     renderSongUI();
     el.songStatusMsg.textContent = `🎤 신나게 따라 불러봐! (${songState.verseIndex + 1} / 9)`;
     songState.timerId = setInterval(syncSongAudioUi, 80);
@@ -1498,22 +1616,23 @@ function stopSong(updateUi = true) {
     clearInterval(songState.timerId);
     songState.timerId = null;
   }
-  if (songAudio && !songAudio.paused) {
-    try {
-      songAudio.pause();
-    } catch {
-      // ignore
+  if (songState.blankTimerId) {
+    clearTimeout(songState.blankTimerId);
+    songState.blankTimerId = null;
+  }
+  if (songAudio) {
+    songAudio.onerror = null;
+    if (!songAudio.paused) {
+      try {
+        songAudio.pause();
+      } catch {
+        // ignore
+      }
     }
   }
   songState.playing = false;
   songState.pausedForBlank = false;
-  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    try {
-      window.speechSynthesis.cancel();
-    } catch {
-      // ignore
-    }
-  }
+  stopKoreanSpeech();
   if (el.songYtIframe && songState.mode !== 'youtube' && el.songYtIframe.src) {
     el.songYtIframe.src = '';
   }
@@ -1586,7 +1705,7 @@ function renderMagicUI() {
         }
         renderMagicUI();
       } else {
-        if (magicState.quizLocked) return;
+        if (magicState.quizLocked || magicState.quizFolded) return;
         if (i === magicState.quizTarget) {
           magicState.quizFolded = true;
           playMagicSparkle(progress.settings.sfx);
@@ -1652,8 +1771,13 @@ function renderMagicUI() {
               spawnConfetti(['🖐️', '✨', 'HACHI', '⭐']);
               el.magicCandies.textContent = String(progress.candies);
               el.magicEq.textContent = `9 × ${n} = ${ans}`;
-              el.magicSpeech.innerHTML = `정답! ${leftCnt}십 ${rightCnt}, ${ans}! (+${HACHI_IMG}3)`;
-              setTimeout(() => {
+              el.magicSpeech.innerHTML =
+                leftCnt === 0
+                  ? `정답! ${ans}! (+${HACHI_IMG}3)`
+                  : `정답! ${leftCnt}십 ${rightCnt}, ${ans}! (+${HACHI_IMG}3)`;
+              if (magicState.quizTimerId) clearTimeout(magicState.quizTimerId);
+              magicState.quizTimerId = setTimeout(() => {
+                magicState.quizTimerId = null;
                 if (views.magic.classList.contains('active') && magicState.mode === 'quiz') {
                   nextMagicQuiz();
                 }
@@ -1661,7 +1785,10 @@ function renderMagicUI() {
             } else {
               playWrong(progress.settings.sfx);
               cBtn.style.opacity = '0.45';
-              el.magicSpeech.textContent = `파랑 ${leftCnt}개, 주황 ${rightCnt}개를 이어 읽어봐! (${leftCnt}${rightCnt})`;
+              el.magicSpeech.textContent =
+                leftCnt === 0
+                  ? `왼쪽은 0개, 오른쪽 주황 ${rightCnt}개니까 ${ans}!`
+                  : `파랑 ${leftCnt}개, 주황 ${rightCnt}개를 이어 읽어봐! (${leftCnt}${rightCnt})`;
             }
           });
           el.magicQuizChoices.appendChild(cBtn);
@@ -1738,6 +1865,9 @@ el.btnSongPlay.addEventListener('click', () => {
     stopSong(true);
     el.songStatusMsg.textContent = '잠시 멈춤! 다시 누르면 이어서 불러요.';
   } else {
+    if (songState.pausedForBlank) {
+      songState.beatIndex = 0;
+    }
     startSong();
   }
 });
@@ -1772,12 +1902,13 @@ window.addEventListener('popstate', (e) => {
     return;
   }
   const target = e.state?.view;
-  if (currentView !== 'landing') {
+  if (currentView !== 'landing' || (target && target !== 'landing')) {
+    clearSessionTimers();
     session = null;
     el.stageCard.classList.remove('fever');
-    stopSong(false);
-    stopEnglishSpeech();
-    if (target === 'home' || target === 'song' || target === 'mix' || target === 'collection' || target === 'magic' || target === 'balloon' || target === 'drawing' || target === 'bridge' || target === 'match' || target === 'clock' || target === 'piano' || target === 'korean') {
+    const validTargets = ['home', 'song', 'mix', 'collection', 'magic', 'balloon', 'english', 'drawing', 'bridge', 'match', 'clock', 'piano', 'korean'];
+    if (validTargets.includes(target)) {
+      showView(target, false);
       if (target === 'home') renderHome();
       else if (target === 'song') renderSongUI();
       else if (target === 'balloon') renderBalloonSetup();
@@ -1786,11 +1917,14 @@ window.addEventListener('popstate', (e) => {
       else if (target === 'mix') renderMixSetup();
       else if (target === 'collection') renderPlayground();
       else if (target === 'magic') renderMagicUI();
+      else if (target === 'english') {
+        updateEngKeyStatusUi();
+        renderSavedEnglishWords();
+      }
       else if (target === 'drawing') renderDrawingView();
       else if (target === 'clock') renderClockView();
       else if (target === 'piano') renderPianoView();
       else if (target === 'korean') renderKoreanView();
-      showView(target, false);
     } else {
       renderLanding();
       showView('landing', false);
@@ -1844,6 +1978,10 @@ document.getElementById('btn-magic-back').addEventListener('click', () => {
 
 el.btnMagicFree.addEventListener('click', () => {
   playTap(progress.settings.sfx);
+  if (magicState.quizTimerId) {
+    clearTimeout(magicState.quizTimerId);
+    magicState.quizTimerId = null;
+  }
   magicState.mode = 'free';
   magicState.foldedFinger = 3;
   renderMagicUI();
@@ -1851,6 +1989,10 @@ el.btnMagicFree.addEventListener('click', () => {
 
 el.btnMagicQuiz.addEventListener('click', () => {
   playTap(progress.settings.sfx);
+  if (magicState.quizTimerId) {
+    clearTimeout(magicState.quizTimerId);
+    magicState.quizTimerId = null;
+  }
   magicState.mode = 'quiz';
   nextMagicQuiz();
 });
@@ -2242,18 +2384,16 @@ document.getElementById('btn-balloon-setup').addEventListener('click', () => {
   renderBalloonSetup();
 });
 
-document.addEventListener('visibilitychange', () => {
-  // Pause-friendly: skip the hidden gap instead of letting balloons jump
-  if (balloonGame && !document.hidden) balloonGame.lastTs = 0;
-});
-
 // ==================== ENGLISH BOOK READER ====================
 const engState = {
   analysis: null,
   slow: true,
   readingAll: false,
+  readRunId: 0,
+  readTimerId: null,
   selectedWord: '',
-  selectedMeaning: ''
+  selectedMeaning: '',
+  lookupPending: false
 };
 
 const engEl = {
@@ -2303,18 +2443,25 @@ async function handleWordTap(rawToken, btnNode) {
   document.querySelectorAll('.eng-word-btn.selected').forEach((n) => n.classList.remove('selected'));
   if (btnNode) btnNode.classList.add('selected');
 
+  engState.readRunId += 1;
+  if (engState.readTimerId) {
+    clearTimeout(engState.readTimerId);
+    engState.readTimerId = null;
+  }
   engState.readingAll = false;
   engEl.btnReadAll.textContent = '🔊 전체 읽어주기';
   speakEnglish(word, { rate: engState.slow ? 0.72 : 0.86 });
 
   engState.selectedWord = word;
   engState.selectedMeaning = '뜻 찾는 중...';
+  engState.lookupPending = true;
   engEl.wordTitle.textContent = word;
   engEl.wordMeaning.textContent = '뜻 찾는 중...';
   engEl.wordCard.style.display = 'block';
 
   const meaning = await lookupWordMeaning(word);
   if (engState.selectedWord === word) {
+    engState.lookupPending = false;
     engState.selectedMeaning = meaning;
     engEl.wordMeaning.textContent = meaning;
   }
@@ -2323,6 +2470,11 @@ async function handleWordTap(rawToken, btnNode) {
 function renderEnglishAnalysis(rawText) {
   const analysis = analyzeEnglishText(rawText);
   engState.analysis = analysis;
+  engState.readRunId += 1;
+  if (engState.readTimerId) {
+    clearTimeout(engState.readTimerId);
+    engState.readTimerId = null;
+  }
   stopEnglishSpeech();
   engState.readingAll = false;
   engEl.btnReadAll.textContent = '🔊 전체 읽어주기';
@@ -2351,6 +2503,11 @@ function renderEnglishAnalysis(rawText) {
     speakBtn.textContent = '🔊';
     speakBtn.ariaLabel = `${sIdx + 1}번 문장 듣기`;
     speakBtn.addEventListener('click', () => {
+      engState.readRunId += 1;
+      if (engState.readTimerId) {
+        clearTimeout(engState.readTimerId);
+        engState.readTimerId = null;
+      }
       engState.readingAll = false;
       engEl.btnReadAll.textContent = '🔊 전체 읽어주기';
       document.querySelectorAll('.eng-sentence-card.reading').forEach((c) => c.classList.remove('reading'));
@@ -2386,8 +2543,12 @@ function renderEnglishAnalysis(rawText) {
   });
 }
 
-function readAllEnglishSentences(idx = 0) {
-  if (!engState.readingAll || !engState.analysis) return;
+function readAllEnglishSentences(idx = 0, runId = null) {
+  if (idx === 0 && runId === null) {
+    engState.readRunId += 1;
+    runId = engState.readRunId;
+  }
+  if (runId !== engState.readRunId || !engState.readingAll || !engState.analysis) return;
   const sentences = engState.analysis.sentences;
   if (idx >= sentences.length) {
     engState.readingAll = false;
@@ -2407,8 +2568,12 @@ function readAllEnglishSentences(idx = 0) {
   speakEnglish(sentences[idx], {
     rate: engState.slow ? 0.72 : 0.88,
     onEnd: () => {
-      if (engState.readingAll) {
-        setTimeout(() => readAllEnglishSentences(idx + 1), 280);
+      if (engState.readingAll && runId === engState.readRunId) {
+        if (engState.readTimerId) clearTimeout(engState.readTimerId);
+        engState.readTimerId = setTimeout(() => {
+          engState.readTimerId = null;
+          readAllEnglishSentences(idx + 1, runId);
+        }, 280);
       }
     }
   });
@@ -2480,6 +2645,9 @@ el.btnLandingSfx.addEventListener('click', () => {
   updateAudioButtons();
   renderLanding();
   syncBgmState();
+  if (songAudio) {
+    songAudio.muted = !progress.settings.sfx;
+  }
   playTap(progress.settings.sfx);
 });
 
@@ -2581,7 +2749,10 @@ document.getElementById('btn-eng-word-speak').addEventListener('click', () => {
 });
 
 document.getElementById('btn-eng-word-save').addEventListener('click', () => {
-  if (!engState.selectedWord) return;
+  if (!engState.selectedWord || engState.lookupPending) {
+    playTap(progress.settings.sfx);
+    return;
+  }
   const low = engState.selectedWord.toLowerCase();
   const list = progress.savedEnglishWords || [];
   if (!list.some((x) => x.word.toLowerCase() === low)) {
@@ -2599,6 +2770,7 @@ document.getElementById('btn-eng-word-save').addEventListener('click', () => {
 // ==================== DRAWING PLAYGROUND & ANIMATED MUSEUM ====================
 const drawState = {
   tab: 'color', // 'color' | 'free' | 'mission' | 'gallery'
+  lastStudioTab: 'color',
   tool: 'pen', // 'pen' | 'rainbow' | 'sparkle' | 'bucket' | 'stamp' | 'eraser'
   color: DRAW_COLORS[1], // Red default so coloring starts colorful immediately
   size: 14,
@@ -2664,7 +2836,8 @@ function resetCanvasForCurrentMode(keepUndo = false) {
   } else if (drawState.tab === 'mission') {
     fillBackground(drawCtx, w, h, 'white');
     if (drawState.missionGuide) {
-      const guideDan = (drawState.missionIdx % 9) + 1;
+      const mission = DRAW_MISSIONS[drawState.missionIdx];
+      const guideDan = typeof mission === 'object' ? mission.dan : (drawState.missionIdx % 9) + 1;
       drawColoringLineArt(drawCtx, w, h, guideDan, true);
     }
   }
@@ -2758,7 +2931,8 @@ function renderDrawModeBar() {
   } else if (drawState.tab === 'mission') {
     const promptPill = document.createElement('span');
     promptPill.className = 'draw-chip active';
-    promptPill.textContent = DRAW_MISSIONS[drawState.missionIdx];
+    const mission = DRAW_MISSIONS[drawState.missionIdx];
+    promptPill.textContent = typeof mission === 'object' ? mission.text : mission;
     drawEl.modeBar.appendChild(promptPill);
 
     const nextBtn = document.createElement('button');
@@ -2914,6 +3088,7 @@ function startMuseumLoop() {
 }
 
 function renderMuseumGallery() {
+  const prevScroll = drawEl.museumWall.scrollLeft;
   const list = progress.artworks || [];
   drawEl.museumWall.innerHTML = '';
 
@@ -2963,6 +3138,7 @@ function renderMuseumGallery() {
       drawEl.museumSelectedTitle.textContent = `🖼️ ${sel.title}`;
       drawEl.museumSelectedBar.style.display = 'flex';
     }
+    drawEl.museumWall.scrollLeft = prevScroll;
   }
 }
 
@@ -3037,7 +3213,11 @@ if (drawCanvas && drawCtx) {
 
     if (drawState.tool === 'bucket') {
       const filled = floodFillCanvas(drawCtx, pt.x, pt.y, drawState.color);
-      if (filled) playTap(progress.settings.sfx);
+      if (filled) {
+        playTap(progress.settings.sfx);
+      } else {
+        drawState.undoStack.pop();
+      }
       return;
     }
     if (drawState.tool === 'stamp') {
@@ -3127,10 +3307,12 @@ document.getElementById('btn-draw-back').addEventListener('click', () => {
 document.querySelectorAll('[data-dtab]').forEach((btn) => {
   btn.addEventListener('click', () => {
     playTap(progress.settings.sfx);
-    const prevTab = drawState.tab;
     drawState.tab = btn.dataset.dtab;
-    if (drawState.tab !== 'gallery' && prevTab !== drawState.tab) {
-      resetCanvasForCurrentMode();
+    if (drawState.tab !== 'gallery') {
+      if (drawState.lastStudioTab !== drawState.tab) {
+        resetCanvasForCurrentMode();
+      }
+      drawState.lastStudioTab = drawState.tab;
     }
     renderDrawingView();
   });
@@ -3365,7 +3547,7 @@ function createBridgeRow(rowIdx, q, isUpcoming) {
   return rowEl;
 }
 
-function activateCurrentBridgeRow() {
+function activateCurrentBridgeRow(fromStep = false) {
   const active = bridgeState.activeRowData;
   if (!active) return;
   const q = active.q;
@@ -3385,7 +3567,7 @@ function activateCurrentBridgeRow() {
 
   bridgeState.locked = false;
   if (progress.settings.voice) {
-    speakKorean(getGugudanPromptSpeech(q.dan, q.b), true);
+    speakKorean(getGugudanPromptSpeech(q.dan, q.b), true, { interrupt: !fromStep });
   }
 }
 
@@ -3474,7 +3656,7 @@ function handleBridgeTileTap(val, tileBtn, rowIdx, colLeftPct) {
 
       bridgeState.activeRowData = nextActive;
       bridgeState.upcomingRowData = { rowIdx: newUpcomingIdx, q: newUpcomingQ, rowEl: newUpcomingEl };
-      activateCurrentBridgeRow();
+      activateCurrentBridgeRow(true);
     }, 380);
   } else {
     tileBtn.classList.add('wrong');
@@ -3582,7 +3764,7 @@ function startBridgeGame() {
   activateCurrentBridgeRow();
 
   bridgeState.timerId = setInterval(() => {
-    if (!bridgeState.running) return;
+    if (!bridgeState.running || document.hidden) return;
     bridgeState.timeLeft -= 1;
     bridgeEl.time.textContent = String(Math.max(0, bridgeState.timeLeft));
     if (bridgeState.timeLeft <= 0) {
@@ -3649,7 +3831,8 @@ const matchState = {
   combo: 0,
   earnedCandies: 0,
   elapsed: 0,
-  timerId: null
+  timerId: null,
+  actionTimerId: null
 };
 
 const matchEl = {
@@ -3672,6 +3855,10 @@ function stopMatchGame() {
   if (matchState.timerId) {
     clearInterval(matchState.timerId);
     matchState.timerId = null;
+  }
+  if (matchState.actionTimerId) {
+    clearTimeout(matchState.actionTimerId);
+    matchState.actionTimerId = null;
   }
   matchState.running = false;
   matchState.locked = false;
@@ -3817,13 +4004,16 @@ function handleMatchCardTap(idx) {
     }
 
     renderMatchBoard();
-    setTimeout(() => {
+    if (matchState.actionTimerId) clearTimeout(matchState.actionTimerId);
+    matchState.actionTimerId = setTimeout(() => {
+      matchState.actionTimerId = null;
+      if (!matchState.running) return;
       matchState.firstPickIdx = null;
       matchState.secondPickIdx = null;
       matchState.locked = false;
       if (matchState.leftPairs <= 0) {
         finishMatchGame();
-      } else if (matchState.running) {
+      } else {
         renderMatchBoard();
       }
     }, 360);
@@ -3836,7 +4026,9 @@ function handleMatchCardTap(idx) {
     matchEl.status.textContent = '아깝다! 짝꿍이 아니에요. 다시 찾아보자!';
     renderMatchBoard([matchState.firstPickIdx, matchState.secondPickIdx]);
 
-    setTimeout(() => {
+    if (matchState.actionTimerId) clearTimeout(matchState.actionTimerId);
+    matchState.actionTimerId = setTimeout(() => {
+      matchState.actionTimerId = null;
       if (!matchState.running) return;
       matchState.firstPickIdx = null;
       matchState.secondPickIdx = null;
@@ -3899,7 +4091,7 @@ function startMatchGame() {
   renderMatchBoard();
 
   matchState.timerId = setInterval(() => {
-    if (!matchState.running) return;
+    if (!matchState.running || document.hidden) return;
     matchState.elapsed += 1;
     matchEl.time.textContent = String(matchState.elapsed);
   }, 1000);
@@ -3958,6 +4150,8 @@ const clockState = {
   showHints: true,
   quiz: null,
   quizLocked: false,
+  missionLocked: false,
+  timerId: null,
   missionIdx: 0,
   dragging: false
 };
@@ -4012,7 +4206,9 @@ function dealClockQuiz() {
         if (progress.settings.voice) {
           speakKorean(`정답! ${choiceTxt}!`, true);
         }
-        setTimeout(() => {
+        if (clockState.timerId) clearTimeout(clockState.timerId);
+        clockState.timerId = setTimeout(() => {
+          clockState.timerId = null;
           if (currentView === 'clock' && clockState.tab === 'quiz') {
             dealClockQuiz();
           }
@@ -4028,6 +4224,7 @@ function dealClockQuiz() {
 }
 
 function loadClockMission() {
+  clockState.missionLocked = false;
   const m = CLOCK_DAILY_MISSIONS[clockState.missionIdx % CLOCK_DAILY_MISSIONS.length];
   clockState.hour = 12;
   clockState.minute = 0;
@@ -4037,6 +4234,11 @@ function loadClockMission() {
 }
 
 function renderClockView() {
+  if (clockState.timerId) {
+    clearTimeout(clockState.timerId);
+    clockState.timerId = null;
+  }
+  clockState.missionLocked = false;
   document.querySelectorAll('.clock-tab').forEach((b) => {
     b.classList.toggle('active', b.dataset.ctab === clockState.tab);
   });
@@ -4059,7 +4261,7 @@ function renderClockView() {
     clockEl.dialPanel.style.display = 'block';
     clockEl.freeReadout.style.display = 'block';
     clockEl.btnCheck.style.display = 'none';
-    clockEl.isNight = false;
+    clockState.isNight = false;
     clockEl.prompt.textContent = '시계 바늘을 손가락으로 돌리거나 버튼으로 움직여 봐!';
     updateClockFace();
   }
@@ -4141,8 +4343,10 @@ document.getElementById('btn-clock-m-minus').addEventListener('click', () => { p
 document.getElementById('btn-clock-m-plus').addEventListener('click', () => { playTap(progress.settings.sfx); adjustClockMinutes(5); });
 
 clockEl.btnCheck.addEventListener('click', () => {
+  if (clockState.missionLocked) return;
   const m = CLOCK_DAILY_MISSIONS[clockState.missionIdx % CLOCK_DAILY_MISSIONS.length];
   if (clockState.hour === m.hour && clockState.minute === m.minute) {
+    clockState.missionLocked = true;
     progress.candies += 3;
     progress.clockSolved = (progress.clockSolved || 0) + 1;
     persistProgress();
@@ -4153,7 +4357,9 @@ clockEl.btnCheck.addEventListener('click', () => {
       speakKorean(`잘했어! ${formatKoreanTime(m.hour, m.minute)}!`, true);
     }
     clockState.missionIdx = (clockState.missionIdx + 1) % CLOCK_DAILY_MISSIONS.length;
-    setTimeout(() => {
+    if (clockState.timerId) clearTimeout(clockState.timerId);
+    clockState.timerId = setTimeout(() => {
+      clockState.timerId = null;
       if (currentView === 'clock' && clockState.tab === 'mission') {
         loadClockMission();
       }
@@ -4170,7 +4376,9 @@ const pianoState = {
   songId: 'star',
   instrument: 'piano',
   noteIdx: 0,
-  demoTimer: null
+  demoTimer: null,
+  celebrating: false,
+  celebrateTimerId: null
 };
 
 const pianoEl = {
@@ -4191,6 +4399,11 @@ function stopPianoDemo() {
     clearInterval(pianoState.demoTimer);
     pianoState.demoTimer = null;
   }
+  if (pianoState.celebrateTimerId) {
+    clearTimeout(pianoState.celebrateTimerId);
+    pianoState.celebrateTimerId = null;
+  }
+  pianoState.celebrating = false;
   if (pianoEl.btnDemo) pianoEl.btnDemo.textContent = '▶️ 미리 듣기';
 }
 
@@ -4268,17 +4481,19 @@ function renderPianoView() {
     kBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       unlockAudio();
-      playPianoNote(keyObj.freq, pianoState.instrument, true);
+      playPianoNote(keyObj.freq, pianoState.instrument, progress.settings.sfx);
       bouncePianoDancers();
       kBtn.classList.add('pressed');
       setTimeout(() => kBtn.classList.remove('pressed'), 140);
 
       if (pianoState.tab === 'song') {
-        stopPianoDemo();
+        if (pianoState.celebrating) return;
+        if (pianoState.demoTimer) stopPianoDemo();
         const curSong = PIANO_SONGS.find((s) => s.id === pianoState.songId) || PIANO_SONGS[0];
         if (pianoState.noteIdx < curSong.notes.length && keyObj.idx === curSong.notes[pianoState.noteIdx].k) {
           pianoState.noteIdx += 1;
           if (pianoState.noteIdx >= curSong.notes.length) {
+            pianoState.celebrating = true;
             progress.candies += 5;
             progress.pianoCleared = (progress.pianoCleared || 0) + 1;
             persistProgress();
@@ -4286,7 +4501,9 @@ function renderPianoView() {
             spawnConfetti(['🎹', '🎵', 'HACHI', '⭐']);
             pianoEl.status.innerHTML = `🎉 ${curSong.title} 연주 완성! (+${HACHI_IMG}5)`;
             pianoState.noteIdx = 0;
-            setTimeout(() => {
+            pianoState.celebrateTimerId = setTimeout(() => {
+              pianoState.celebrateTimerId = null;
+              pianoState.celebrating = false;
               if (currentView === 'piano' && pianoState.tab === 'song') renderPianoView();
             }, 1300);
           } else {
@@ -4342,7 +4559,7 @@ pianoEl.btnDemo.addEventListener('click', () => {
       return;
     }
     const n = song.notes[idx];
-    playPianoNote(PIANO_KEYS[n.k].freq, pianoState.instrument, true);
+    playPianoNote(PIANO_KEYS[n.k].freq, pianoState.instrument, progress.settings.sfx);
     bouncePianoDancers();
     pianoEl.status.textContent = `🎵 미리 듣기 중: ${PIANO_KEYS[n.k].label} (${n.l})`;
     idx += 1;
@@ -4357,13 +4574,17 @@ const korState = {
   chainLog: [],
   usedWords: new Set(),
   lastWord: '사과',
+  chainLocked: false,
+  chainOver: false,
+  chainTimerId: null,
   dictLevel: 'easy',
   dictIdx: 0,
   dictSlow: false,
   dictItem: null,
   dictBlocks: [],
   dictPickedIndices: [],
-  dictLocked: false
+  dictLocked: false,
+  dictTimerId: null
 };
 
 const korEl = {
@@ -4381,6 +4602,12 @@ const korEl = {
 };
 
 function startNewWordChain() {
+  if (korState.chainTimerId) {
+    clearTimeout(korState.chainTimerId);
+    korState.chainTimerId = null;
+  }
+  korState.chainLocked = false;
+  korState.chainOver = false;
   const starters = ['사과', '바나나', '고양이', '자동차', '무지개', '도토리'];
   const first = starters[Math.floor(Math.random() * starters.length)];
   korState.lastWord = first;
@@ -4405,6 +4632,11 @@ function renderWordChain() {
 }
 
 function submitChainWord(rawWord) {
+  if (korState.chainLocked) return;
+  if (korState.chainOver) {
+    startNewWordChain();
+    return;
+  }
   const word = (rawWord || '').trim();
   if (!isValidHangulWord(word)) {
     playWrong(progress.settings.sfx);
@@ -4426,6 +4658,7 @@ function submitChainWord(rawWord) {
     return;
   }
 
+  korState.chainLocked = true;
   korState.usedWords.add(word);
   korState.lastWord = word;
   korState.chainLog.push({ who: 'user', text: word });
@@ -4439,16 +4672,20 @@ function submitChainWord(rawWord) {
   spawnConfetti(['📝', '⭐', 'HACHI']);
   renderWordChain();
 
-  setTimeout(() => {
+  if (korState.chainTimerId) clearTimeout(korState.chainTimerId);
+  korState.chainTimerId = setTimeout(() => {
+    korState.chainTimerId = null;
+    korState.chainLocked = false;
     if (currentView !== 'korean' || korState.tab !== 'chain') return;
     const lastCh = word[word.length - 1];
     const aiReply = findAiChainWord(lastCh, korState.usedWords);
     if (!aiReply) {
+      korState.chainOver = true;
       progress.candies += 5;
       persistProgress();
       playFanfare(progress.settings.sfx);
       spawnConfetti(['🏆', '🎉', 'HACHI']);
-      korState.chainLog.push({ who: 'ai', text: `치이카와: 앗! 내가 생각나는 단어가 없어~ 네가 이겼어! (보너스 +5)` });
+      korState.chainLog.push({ who: 'ai', text: `치이카와: 앗! 내가 생각나는 단어가 없어~ 네가 이겼어! (보너스 +5) 새 게임을 눌러 다시 해보자!` });
       renderWordChain();
       return;
     }
@@ -4464,6 +4701,10 @@ function submitChainWord(rawWord) {
 }
 
 function loadDictationQuestion() {
+  if (korState.dictTimerId) {
+    clearTimeout(korState.dictTimerId);
+    korState.dictTimerId = null;
+  }
   const list = DICTATION_LEVELS[korState.dictLevel] || DICTATION_LEVELS.easy;
   const item = list[korState.dictIdx % list.length];
   korState.dictItem = item;
@@ -4517,16 +4758,22 @@ function renderDictation() {
           if (progress.settings.voice) {
             speakKorean(`정답! ${korState.dictItem.text}!`, true);
           }
-          setTimeout(() => {
+          if (korState.dictTimerId) clearTimeout(korState.dictTimerId);
+          korState.dictTimerId = setTimeout(() => {
+            korState.dictTimerId = null;
             if (currentView === 'korean' && korState.tab === 'dictation') {
               korState.dictIdx += 1;
               loadDictationQuestion();
             }
           }, 1250);
         } else {
+          korState.dictLocked = true;
           playWrong(progress.settings.sfx);
           korEl.dictMsg.textContent = '아깝다! 다시 소리를 듣고 글자를 맞춰보자!';
-          setTimeout(() => {
+          if (korState.dictTimerId) clearTimeout(korState.dictTimerId);
+          korState.dictTimerId = setTimeout(() => {
+            korState.dictTimerId = null;
+            korState.dictLocked = false;
             korState.dictPickedIndices = [];
             renderDictation();
           }, 600);
@@ -4559,8 +4806,8 @@ function renderKoreanView() {
 
 document.getElementById('btn-go-korean').addEventListener('click', () => {
   playTap(progress.settings.sfx);
-  renderKoreanView();
   showView('korean');
+  renderKoreanView();
 });
 document.getElementById('btn-korean-back').addEventListener('click', () => {
   playTap(progress.settings.sfx);
@@ -4581,6 +4828,7 @@ document.getElementById('btn-kor-chain-send').addEventListener('click', () => {
   submitChainWord(korEl.chainInput.value);
 });
 korEl.chainInput.addEventListener('keydown', (e) => {
+  if (e.isComposing) return;
   if (e.key === 'Enter') submitChainWord(korEl.chainInput.value);
 });
 document.getElementById('btn-kor-chain-hint').addEventListener('click', () => {

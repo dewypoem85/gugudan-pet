@@ -146,10 +146,11 @@ export function generateClockQuiz(diff = 'easy') {
   }
 
   const hintNum = minute === 0 ? 12 : Math.floor(minute / 5);
-  const hintText =
-    minute % 5 === 0 && minute !== 0
-      ? `긴 바늘이 ${hintNum}에 있어요! ${hintNum} × 5 = ${minute}분!`
-      : '짧은 바늘(시)과 긴 바늘(분)을 차근차근 읽어보자!';
+  const hintText = plusMode
+    ? `지금 시계(${formatKoreanTime(hour, minute)})에서 ${addMin}분 뒤를 계산해 봐!`
+    : minute % 5 === 0 && minute !== 0
+    ? `긴 바늘이 ${hintNum}에 있어요! ${hintNum} × 5 = ${minute}분!`
+    : '짧은 바늘(시)과 긴 바늘(분)을 차근차근 읽어보자!';
 
   return {
     hour,
