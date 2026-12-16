@@ -1888,7 +1888,7 @@ const balloonEl = {
 };
 
 let selectedBalloonDans = new Set([2, 3, 4, 5]);
-let balloonTextMode = 'hangul'; // 'number' | 'hangul' | 'mix'
+let balloonTextMode = 'number'; // 'number' | 'hangul' | 'mix'
 let balloonGame = null;
 
 function renderBalloonSetup() {
@@ -2020,6 +2020,7 @@ function nextBalloonQuestion() {
     const balloon = {
       node,
       value,
+      useHangul,
       // start below the sky, staggered so they don't rise in a straight line
       y: -110 - Math.random() * skyH * 0.35,
       speed: base * (0.85 + Math.random() * 0.3),
@@ -2158,7 +2159,8 @@ function handleBalloonTap(balloon) {
     } else {
       const { dan, b } = g.question;
       const word = numberToKoreanSino(balloon.value);
-      balloonEl.reading.textContent = `${word}${topicParticle(word)} 아니야! ${getGugudanPromptSpeech(dan, b)}`;
+      const shown = balloon.useHangul ? word : String(balloon.value);
+      balloonEl.reading.textContent = `${shown}${topicParticle(word)} 아니야! ${getGugudanPromptSpeech(dan, b)}`;
       balloonEl.reading.classList.add('miss');
     }
   }
