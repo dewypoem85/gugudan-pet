@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=29" />
+  <link rel="stylesheet" href="./styles.css?v=30" />
 </head>
 <body>
   <div class="app-shell">
@@ -787,11 +787,15 @@
         <div class="balloon-hud">
           <span class="badge-pill">🦶 <span id="bridge-steps">0</span>칸</span>
           <span id="bridge-phase-pill" class="badge-pill">📶 1단</span>
-          <span id="bridge-combo" class="badge-pill combo">🔥 2콤보</span>
           <span class="badge-pill">⏱️ <span id="bridge-time">60</span>초</span>
         </div>
 
         <div class="bridge-question-card">
+          <div class="bridge-ox-row">
+            <span class="bridge-ox-pill ok">⭕ 맞음 <strong id="bridge-correct">0</strong></span>
+            <span class="bridge-ox-pill wrong">❌ 틀림 <strong id="bridge-wrong">0</strong></span>
+            <span id="bridge-combo" class="badge-pill combo">🔥 2콤보</span>
+          </div>
           <div id="bridge-equation" class="bridge-equation">1 × 1 = ?</div>
           <div id="bridge-status" class="bridge-status">정답 징검다리를 눌러 앞으로 점프해 봐!</div>
         </div>
@@ -814,8 +818,10 @@
           <div id="bridge-result-badge" class="new-pet-badge" style="display:none;">🏆 최고 기록 갱신!</div>
           <div style="font-size: 3rem;">🏃</div>
           <h2 style="margin: 4px 0;">1분 징검다리 완료!</h2>
-          <div class="stats-row stats-row-3">
-            <div class="stat-box"><span>이동한 칸</span><strong id="bridge-res-steps">0칸</strong></div>
+          <p class="bridge-res-sub">🦶 총 <strong id="bridge-res-steps">0칸</strong> 건넜어요!</p>
+          <div class="stats-row">
+            <div class="stat-box bridge-stat-ok"><span>⭕ 맞은 개수</span><strong id="bridge-res-correct">0개</strong></div>
+            <div class="stat-box bridge-stat-wrong"><span>❌ 틀린 개수</span><strong id="bridge-res-wrong">0개</strong></div>
             <div class="stat-box"><span>최고 콤보</span><strong id="bridge-res-combo">🔥 0</strong></div>
             <div class="stat-box"><span>모은 하치와레</span><strong id="bridge-res-candies">+0</strong></div>
           </div>
@@ -1056,6 +1062,6 @@
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=29"></script>
+  <script type="module" src="./app.js?v=30"></script>
 </body>
 </html>

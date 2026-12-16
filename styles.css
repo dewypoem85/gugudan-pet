@@ -2292,6 +2292,51 @@ button:active {
   box-shadow: 0 4px 0 rgba(215, 185, 148, 0.3);
 }
 
+.bridge-ox-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.bridge-ox-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.bridge-ox-pill.ok {
+  background: #DCFCE7;
+  color: #15803D;
+  border: 1.5px solid #86EFAC;
+}
+
+.bridge-ox-pill.wrong {
+  background: #FFE4E6;
+  color: #BE123C;
+  border: 1.5px solid #FDA4AF;
+}
+
+.bridge-res-sub {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+  color: var(--text-sub);
+}
+
+.bridge-stat-ok strong {
+  color: #15803D;
+}
+
+.bridge-stat-wrong strong {
+  color: #BE123C;
+}
+
 .bridge-equation {
   font-size: 2.2rem;
   line-height: 1.1;

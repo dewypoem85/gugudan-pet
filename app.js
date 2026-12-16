@@ -3238,6 +3238,7 @@ const bridgeState = {
   locked: false,
   timeLeft: 60,
   steps: 0,
+  wrongCount: 0,
   combo: 0,
   maxCombo: 0,
   earnedCandies: 0,
@@ -3260,6 +3261,8 @@ const bridgeEl = {
   play: document.getElementById('bridge-play'),
   result: document.getElementById('bridge-result'),
   steps: document.getElementById('bridge-steps'),
+  correct: document.getElementById('bridge-correct'),
+  wrong: document.getElementById('bridge-wrong'),
   phasePill: document.getElementById('bridge-phase-pill'),
   combo: document.getElementById('bridge-combo'),
   time: document.getElementById('bridge-time'),
@@ -3271,6 +3274,8 @@ const bridgeEl = {
   runner: document.getElementById('bridge-runner'),
   resBadge: document.getElementById('bridge-result-badge'),
   resSteps: document.getElementById('bridge-res-steps'),
+  resCorrect: document.getElementById('bridge-res-correct'),
+  resWrong: document.getElementById('bridge-res-wrong'),
   resCombo: document.getElementById('bridge-res-combo'),
   resCandies: document.getElementById('bridge-res-candies'),
   reviewBox: document.getElementById('bridge-review-box'),
@@ -3442,6 +3447,7 @@ function handleBridgeTileTap(val, tileBtn, rowIdx, colLeftPct) {
     persistProgress();
 
     bridgeEl.steps.textContent = String(bridgeState.steps);
+    if (bridgeEl.correct) bridgeEl.correct.textContent = String(bridgeState.steps);
     if (bridgeState.combo >= 2) {
       bridgeEl.combo.textContent = `🔥 ${bridgeState.combo}콤보`;
       bridgeEl.combo.classList.add('show');
@@ -3473,6 +3479,8 @@ function handleBridgeTileTap(val, tileBtn, rowIdx, colLeftPct) {
   } else {
     tileBtn.classList.add('wrong');
     tileBtn.disabled = true;
+    bridgeState.wrongCount += 1;
+    if (bridgeEl.wrong) bridgeEl.wrong.textContent = String(bridgeState.wrongCount);
     bridgeState.combo = 0;
     bridgeEl.combo.classList.remove('show');
     playWrong(progress.settings.sfx);
@@ -3507,6 +3515,8 @@ function finishBridgeGame() {
   bridgeEl.bestLabel.textContent = String(progress.bridgeBestScore || 0);
   bridgeEl.resBadge.style.display = isBest && bridgeState.steps > 0 ? 'inline-block' : 'none';
   bridgeEl.resSteps.textContent = `${bridgeState.steps}칸`;
+  if (bridgeEl.resCorrect) bridgeEl.resCorrect.textContent = `${bridgeState.steps}개`;
+  if (bridgeEl.resWrong) bridgeEl.resWrong.textContent = `${bridgeState.wrongCount}개`;
   bridgeEl.resCombo.textContent = `🔥 ${bridgeState.maxCombo}`;
   bridgeEl.resCandies.innerHTML = `${HACHI_IMG} +${bridgeState.earnedCandies}`;
 
@@ -3530,6 +3540,7 @@ function startBridgeGame() {
   bridgeState.locked = false;
   bridgeState.timeLeft = 60;
   bridgeState.steps = 0;
+  bridgeState.wrongCount = 0;
   bridgeState.combo = 0;
   bridgeState.maxCombo = 0;
   bridgeState.earnedCandies = 0;
@@ -3544,6 +3555,8 @@ function startBridgeGame() {
   bridgeEl.result.style.display = 'none';
   bridgeEl.play.style.display = 'flex';
   bridgeEl.steps.textContent = '0';
+  if (bridgeEl.correct) bridgeEl.correct.textContent = '0';
+  if (bridgeEl.wrong) bridgeEl.wrong.textContent = '0';
   bridgeEl.time.textContent = '60';
   bridgeEl.combo.classList.remove('show');
 
