@@ -116,21 +116,122 @@ export function preprocessBookImage(file) {
   });
 }
 
+function fileToJpegBase64(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const maxDim = 1200;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      resolve(dataUrl.split(',')[1]);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('IMAGE_LOAD_ERROR'));
+    };
+    img.src = url;
+  });
+}
+
+function extractTextFromInteractionResponse(data) {
+  if (!data) return '';
+  if (typeof data.output_text === 'string' && data.output_text.trim()) {
+    return data.output_text.trim();
+  }
+  if (Array.isArray(data.outputs)) {
+    const parts = [];
+    for (const out of data.outputs) {
+      if (typeof out?.text === 'string') parts.push(out.text);
+      if (Array.isArray(out?.content)) {
+        for (const c of out.content) {
+          if (typeof c?.text === 'string') parts.push(c.text);
+        }
+      }
+    }
+    if (parts.length > 0) return parts.join(' ').trim();
+  }
+  return '';
+}
+
+export async function extractTextWithGemini(file, apiKey) {
+  const base64 = await fileToJpegBase64(file);
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey.trim()
+    },
+    body: JSON.stringify({
+      model: 'gemini-4-hydrogen',
+      input: [
+        {
+          type: 'text',
+          text: 'Read ONLY the printed English story or book text in this image. Ignore illustrations, page numbers, shadows, and decorative marks. Return ONLY the clean English sentences separated by spaces, with no explanations or markdown.'
+        },
+        {
+          type: 'image',
+          data: base64,
+          mime_type: 'image/jpeg'
+        }
+      ]
+    })
+  });
+
+  if (res.status === 429) {
+    throw new Error('QUOTA_LIMIT');
+  }
+  if (res.status === 400 || res.status === 401 || res.status === 403) {
+    throw new Error('INVALID_KEY');
+  }
+  if (!res.ok) {
+    throw new Error(`GEMINI_HTTP_${res.status}`);
+  }
+  const data = await res.json();
+  return extractTextFromInteractionResponse(data)
+    .replace(/\r?\n+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function cleanOcrNoise(raw) {
+  return (raw || '')
+    .replace(/\r?\n+/g, ' ')
+    .replace(/[^A-Za-z0-9.,!?'"\-\s]/g, ' ')
+    .split(/\s+/)
+    .filter((tok) => {
+      const stripped = tok.replace(/[^A-Za-z]/g, '');
+      if (!stripped) return false;
+      // Drop isolated 1-letter OCR garbage except 'a', 'A', 'I'
+      if (stripped.length === 1 && stripped !== 'a' && stripped !== 'A' && stripped !== 'I') {
+        return false;
+      }
+      return true;
+    })
+    .join(' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 export async function extractTextFromImage(file, onProgress = () => {}) {
   const canvas = await preprocessBookImage(file);
   const Tesseract = await loadTesseract();
   const result = await Tesseract.recognize(canvas, 'eng', {
+    tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,!?'\"- ",
     logger: (m) => {
       if (m.status === 'recognizing text' && typeof m.progress === 'number') {
         onProgress(Math.round(m.progress * 100));
       }
     }
   });
-  const raw = (result?.data?.text || '')
-    .replace(/\r?\n+/g, ' ')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-  return raw;
+  return cleanOcrNoise(result?.data?.text || '');
 }
 
 export function cleanWordToken(token) {

@@ -17,6 +17,7 @@ import {
 import {
   SAMPLE_STORIES,
   extractTextFromImage,
+  extractTextWithGemini,
   cleanWordToken,
   analyzeEnglishText,
   speakEnglish,
@@ -2378,10 +2379,45 @@ document.getElementById('btn-go-gugudan').addEventListener('click', () => {
   }
 });
 
+function updateEngKeyStatusUi() {
+  const statusEl = document.getElementById('eng-key-status');
+  const inputEl = document.getElementById('eng-api-key-input');
+  if (!statusEl) return;
+  const hasKey = Boolean((progress.geminiApiKey || '').trim());
+  statusEl.textContent = hasKey
+    ? '✅ Gemini 연결됨 (무료 한도 내 정확 인식)'
+    : '⚪ 기본 OCR (Gemini 키 연결 시 정확도 UP!)';
+  statusEl.classList.toggle('connected', hasKey);
+  if (inputEl) inputEl.value = hasKey ? progress.geminiApiKey : '';
+}
+
 document.getElementById('btn-go-english').addEventListener('click', () => {
   playTap(progress.settings.sfx);
+  updateEngKeyStatusUi();
   renderSavedEnglishWords();
   showView('english');
+});
+
+document.getElementById('btn-eng-key-toggle').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  const panel = document.getElementById('eng-key-panel');
+  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+});
+
+document.getElementById('btn-eng-key-save').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  const val = (document.getElementById('eng-api-key-input').value || '').trim();
+  progress.geminiApiKey = val;
+  persistProgress();
+  updateEngKeyStatusUi();
+  document.getElementById('eng-key-panel').style.display = 'none';
+});
+
+document.getElementById('btn-eng-key-clear').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  progress.geminiApiKey = '';
+  persistProgress();
+  updateEngKeyStatusUi();
 });
 
 document.getElementById('btn-home-to-landing').addEventListener('click', () => {
@@ -2429,13 +2465,35 @@ engEl.fileInput.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
   engEl.ocrStatus.style.display = 'block';
-  engEl.ocrFill.style.width = '10%';
-  engEl.ocrMsg.textContent = '🔍 책에서 영어 글자를 읽고 있어요...';
+  engEl.ocrFill.style.width = '18%';
+  const apiKey = (progress.geminiApiKey || '').trim();
+
   try {
-    const text = await extractTextFromImage(file, (pct) => {
-      engEl.ocrFill.style.width = `${Math.max(15, pct)}%`;
-      engEl.ocrMsg.textContent = `🔍 책에서 영어 글자를 읽고 있어요... (${pct}%)`;
-    });
+    let text = '';
+    if (apiKey) {
+      engEl.ocrMsg.textContent = '✨ 제미나이가 책 글자를 읽고 있어요...';
+      engEl.ocrFill.style.width = '55%';
+      try {
+        text = await extractTextWithGemini(file, apiKey);
+      } catch (err) {
+        if (err?.message === 'QUOTA_LIMIT') {
+          engEl.ocrMsg.textContent = '⚠️ 오늘 무료 한도에 도달해 기본 OCR로 읽어볼게요...';
+        } else if (err?.message === 'INVALID_KEY') {
+          alert('Gemini API 키가 올바르지 않아요. 키를 다시 확인해 주세요! (기본 OCR로 읽어볼게요)');
+        } else {
+          engEl.ocrMsg.textContent = '⚠️ 연결이 고르지 않아 기본 OCR로 읽어볼게요...';
+        }
+      }
+    }
+
+    if (!text) {
+      engEl.ocrMsg.textContent = '🔍 책에서 영어 글자를 읽고 있어요...';
+      text = await extractTextFromImage(file, (pct) => {
+        engEl.ocrFill.style.width = `${Math.max(15, pct)}%`;
+        engEl.ocrMsg.textContent = `🔍 책에서 영어 글자를 읽고 있어요... (${pct}%)`;
+      });
+    }
+
     engEl.ocrStatus.style.display = 'none';
     if (!text) {
       engEl.textarea.value = '';

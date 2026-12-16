@@ -2515,3 +2515,46 @@ button:active {
   border-color: #FB7185;
   animation: gentleShake 0.35s ease;
 }
+
+/* GEMINI API KEY SETTINGS IN ENGLISH READER */
+.eng-key-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 5px 8px;
+  background: #FFF9ED;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 12px;
+}
+
+.eng-key-status {
+  font-size: 0.78rem;
+  color: var(--text-sub);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eng-key-status.connected {
+  color: #15803D;
+}
+
+.eng-key-panel {
+  margin-top: 6px;
+  padding: 8px;
+  background: #F8FAFC;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 12px;
+}
+
+.eng-key-input {
+  width: 100%;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: 0.86rem;
+  user-select: text;
+}

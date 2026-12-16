@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=25" />
+  <link rel="stylesheet" href="./styles.css?v=26" />
 </head>
 <body>
   <div class="app-shell">
@@ -550,6 +550,23 @@
           </div>
         </div>
 
+        <div class="eng-key-bar">
+          <span id="eng-key-status" class="eng-key-status">⚪ 기본 OCR (Gemini 키 연결 시 정확도 UP!)</span>
+          <button id="btn-eng-key-toggle" class="icon-pill-btn" type="button" style="font-size: 0.78rem; padding: 3px 8px;">🔑 Gemini 키</button>
+        </div>
+        <div id="eng-key-panel" class="eng-key-panel" style="display: none;">
+          <input id="eng-api-key-input" class="eng-key-input" type="password" placeholder="AIza... 무료 Gemini API 키 입력" autocomplete="off" />
+          <div style="display: flex; gap: 6px; align-items: center; justify-content: space-between; margin-top: 6px;">
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="font-size: 0.78rem; color: var(--secondary-dark); text-decoration: none;">
+              무료 키 발급받기 ↗
+            </a>
+            <div style="display: flex; gap: 5px;">
+              <button id="btn-eng-key-save" class="icon-pill-btn active-pill" type="button" style="font-size: 0.8rem;">💾 저장</button>
+              <button id="btn-eng-key-clear" class="icon-pill-btn" type="button" style="font-size: 0.8rem; color: #DC2626;">삭제</button>
+            </div>
+          </div>
+        </div>
+
         <div id="eng-input-panel" class="eng-input-panel">
           <div class="eng-samples">
             <button class="icon-pill-btn eng-sample-btn" type="button" data-sample="fox">🦊 작은 여우 예시</button>
@@ -840,6 +857,6 @@
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=25"></script>
+  <script type="module" src="./app.js?v=26"></script>
 </body>
 </html>

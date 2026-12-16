@@ -255,6 +255,7 @@ const DEFAULT_PROGRESS = {
   equippedAccessory: {},
   savedEnglishWords: [],
   artworks: [],
+  geminiApiKey: '',
   hasSeenGuide: false,
   settings: {
     inputMode: 'choice',
@@ -285,6 +286,7 @@ export function loadProgress() {
       equippedAccessory: { ...(parsed.equippedAccessory || {}) },
       savedEnglishWords: Array.isArray(parsed.savedEnglishWords) ? parsed.savedEnglishWords : [],
       artworks: Array.isArray(parsed.artworks) ? parsed.artworks : [],
+      geminiApiKey: typeof parsed.geminiApiKey === 'string' ? parsed.geminiApiKey : '',
       hasSeenGuide: Boolean(parsed.hasSeenGuide),
       settings: {
         inputMode: parsed.settings?.inputMode === 'keypad' ? 'keypad' : 'choice',
