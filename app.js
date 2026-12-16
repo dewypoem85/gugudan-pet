@@ -35,6 +35,25 @@ import {
   floodFillCanvas
 } from './drawing.js';
 import {
+  CLOCK_DAILY_MISSIONS,
+  formatKoreanTime,
+  renderClockSvg,
+  generateClockQuiz
+} from './clock.js';
+import {
+  PIANO_KEYS,
+  PIANO_SONGS,
+  playPianoNote
+} from './piano.js';
+import {
+  isValidHangulWord,
+  matchesChainChar,
+  findAiChainWord,
+  getChainHints,
+  DICTATION_LEVELS,
+  buildSyllableBlocks
+} from './korean.js';
+import {
   unlockAudio,
   playTap,
   playCorrect,
@@ -89,7 +108,10 @@ const views = {
   english: document.getElementById('view-english'),
   drawing: document.getElementById('view-drawing'),
   bridge: document.getElementById('view-bridge'),
-  match: document.getElementById('view-match')
+  match: document.getElementById('view-match'),
+  clock: document.getElementById('view-clock'),
+  piano: document.getElementById('view-piano'),
+  korean: document.getElementById('view-korean')
 };
 
 const el = {
@@ -98,6 +120,9 @@ const el = {
   landingPets: document.getElementById('landing-pets'),
   landingWords: document.getElementById('landing-words'),
   landingArtworks: document.getElementById('landing-artworks'),
+  landingClock: document.getElementById('landing-clock'),
+  landingPiano: document.getElementById('landing-piano'),
+  landingKorean: document.getElementById('landing-korean'),
   btnLandingSfx: document.getElementById('btn-landing-sfx'),
 
   totalStars: document.getElementById('total-stars'),
@@ -205,6 +230,8 @@ function syncBgmState() {
     progress.settings.sfx &&
     currentView !== 'song' &&
     currentView !== 'english' &&
+    currentView !== 'piano' &&
+    currentView !== 'korean' &&
     !document.hidden;
   if (shouldPlay) {
     if (bgmAudio.paused) {
@@ -234,6 +261,12 @@ function syncCandyDisplays() {
   if (engC) engC.textContent = val;
   const drawC = document.getElementById('draw-candies');
   if (drawC) drawC.textContent = val;
+  const clockC = document.getElementById('clock-candies');
+  if (clockC) clockC.textContent = val;
+  const pianoC = document.getElementById('piano-candies');
+  if (pianoC) pianoC.textContent = val;
+  const korC = document.getElementById('korean-candies');
+  if (korC) korC.textContent = val;
 }
 
 function persistProgress() {
@@ -265,6 +298,9 @@ function showView(name, pushHistory = true) {
   if (name !== 'drawing' && typeof stopMuseumLoop === 'function') {
     stopMuseumLoop();
   }
+  if (name !== 'piano' && typeof stopPianoDemo === 'function') {
+    stopPianoDemo();
+  }
   currentView = name;
   Object.entries(views).forEach(([key, node]) => {
     node.classList.toggle('active', key === name);
@@ -283,6 +319,9 @@ function renderLanding() {
   if (el.landingPets) el.landingPets.textContent = String(progress.rescuedPets.length);
   if (el.landingWords) el.landingWords.textContent = String((progress.savedEnglishWords || []).length);
   if (el.landingArtworks) el.landingArtworks.textContent = String((progress.artworks || []).length);
+  if (el.landingClock) el.landingClock.textContent = String(progress.clockSolved || 0);
+  if (el.landingPiano) el.landingPiano.textContent = String(progress.pianoCleared || 0);
+  if (el.landingKorean) el.landingKorean.textContent = String(progress.koreanSolved || 0);
   if (el.btnLandingSfx) {
     el.btnLandingSfx.textContent = progress.settings.sfx ? '🔊' : '🔇';
     el.btnLandingSfx.classList.toggle('off', !progress.settings.sfx);
@@ -1738,7 +1777,7 @@ window.addEventListener('popstate', (e) => {
     el.stageCard.classList.remove('fever');
     stopSong(false);
     stopEnglishSpeech();
-    if (target === 'home' || target === 'song' || target === 'mix' || target === 'collection' || target === 'magic' || target === 'balloon' || target === 'drawing' || target === 'bridge' || target === 'match') {
+    if (target === 'home' || target === 'song' || target === 'mix' || target === 'collection' || target === 'magic' || target === 'balloon' || target === 'drawing' || target === 'bridge' || target === 'match' || target === 'clock' || target === 'piano' || target === 'korean') {
       if (target === 'home') renderHome();
       else if (target === 'song') renderSongUI();
       else if (target === 'balloon') renderBalloonSetup();
@@ -1748,6 +1787,9 @@ window.addEventListener('popstate', (e) => {
       else if (target === 'collection') renderPlayground();
       else if (target === 'magic') renderMagicUI();
       else if (target === 'drawing') renderDrawingView();
+      else if (target === 'clock') renderClockView();
+      else if (target === 'piano') renderPianoView();
+      else if (target === 'korean') renderKoreanView();
       showView(target, false);
     } else {
       renderLanding();
@@ -3795,6 +3837,693 @@ document.getElementById('btn-match-retry').addEventListener('click', () => {
 document.getElementById('btn-match-setup').addEventListener('click', () => {
   playTap(progress.settings.sfx);
   renderMatchSetup();
+});
+
+// ==================== 13. CLOCK EXPLORER ====================
+const clockState = {
+  tab: 'quiz', // 'quiz' | 'mission' | 'free'
+  diff: 'easy',
+  hour: 3,
+  minute: 0,
+  isNight: false,
+  showHints: true,
+  quiz: null,
+  quizLocked: false,
+  missionIdx: 0,
+  dragging: false
+};
+
+const clockEl = {
+  stageCard: document.getElementById('clock-stage-card'),
+  dayNight: document.getElementById('clock-daynight'),
+  btnHint: document.getElementById('btn-clock-hint'),
+  svg: document.getElementById('clock-svg'),
+  prompt: document.getElementById('clock-prompt'),
+  quizPanel: document.getElementById('clock-quiz-panel'),
+  choices: document.getElementById('clock-choices'),
+  dialPanel: document.getElementById('clock-dial-panel'),
+  freeReadout: document.getElementById('clock-free-readout'),
+  btnCheck: document.getElementById('btn-clock-check')
+};
+
+function updateClockFace() {
+  renderClockSvg(clockEl.svg, clockState.hour, clockState.minute, clockState.showHints);
+  clockEl.stageCard.classList.toggle('night', clockState.isNight);
+  clockEl.dayNight.textContent = clockState.isNight ? '🌙 밤' : '☀️ 낮';
+  clockEl.btnHint.textContent = clockState.showHints ? '💡 5단 눈금 ON' : '💡 5단 눈금 OFF';
+  clockEl.freeReadout.textContent = formatKoreanTime(clockState.hour, clockState.minute);
+}
+
+function dealClockQuiz() {
+  clockState.quizLocked = false;
+  clockState.quiz = generateClockQuiz(clockState.diff);
+  clockState.hour = clockState.quiz.hour;
+  clockState.minute = clockState.quiz.minute;
+  clockState.isNight = false;
+  clockEl.prompt.textContent = clockState.quiz.prompt;
+  updateClockFace();
+
+  clockEl.choices.innerHTML = '';
+  clockState.quiz.choices.forEach((choiceTxt) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'clock-choice-btn';
+    btn.textContent = choiceTxt;
+    btn.addEventListener('click', () => {
+      if (clockState.quizLocked) return;
+      if (choiceTxt === clockState.quiz.answerText) {
+        clockState.quizLocked = true;
+        btn.classList.add('correct-flash');
+        progress.candies += 2;
+        progress.clockSolved = (progress.clockSolved || 0) + 1;
+        persistProgress();
+        playCorrect(2, progress.settings.sfx);
+        spawnConfetti(['🕐', '⭐', 'HACHI']);
+        clockEl.prompt.innerHTML = `정답! ${choiceTxt}! (+${HACHI_IMG}2)`;
+        if (progress.settings.voice) {
+          speakKorean(`정답! ${choiceTxt}!`, true);
+        }
+        setTimeout(() => {
+          if (currentView === 'clock' && clockState.tab === 'quiz') {
+            dealClockQuiz();
+          }
+        }, 1050);
+      } else {
+        btn.classList.add('wrong-flash');
+        playWrong(progress.settings.sfx);
+        clockEl.prompt.textContent = `아깝다! ${clockState.quiz.hintText}`;
+      }
+    });
+    clockEl.choices.appendChild(btn);
+  });
+}
+
+function loadClockMission() {
+  const m = CLOCK_DAILY_MISSIONS[clockState.missionIdx % CLOCK_DAILY_MISSIONS.length];
+  clockState.hour = 12;
+  clockState.minute = 0;
+  clockState.isNight = m.isNight;
+  clockEl.prompt.textContent = `${m.title} (바늘을 돌리거나 버튼을 눌러봐!)`;
+  updateClockFace();
+}
+
+function renderClockView() {
+  document.querySelectorAll('.clock-tab').forEach((b) => {
+    b.classList.toggle('active', b.dataset.ctab === clockState.tab);
+  });
+  document.querySelectorAll('.clock-diff-btn').forEach((b) => {
+    b.classList.toggle('active-pill', b.dataset.cdiff === clockState.diff);
+  });
+
+  if (clockState.tab === 'quiz') {
+    clockEl.quizPanel.style.display = 'block';
+    clockEl.dialPanel.style.display = 'none';
+    dealClockQuiz();
+  } else if (clockState.tab === 'mission') {
+    clockEl.quizPanel.style.display = 'none';
+    clockEl.dialPanel.style.display = 'block';
+    clockEl.freeReadout.style.display = 'none';
+    clockEl.btnCheck.style.display = 'block';
+    loadClockMission();
+  } else {
+    clockEl.quizPanel.style.display = 'none';
+    clockEl.dialPanel.style.display = 'block';
+    clockEl.freeReadout.style.display = 'block';
+    clockEl.btnCheck.style.display = 'none';
+    clockEl.isNight = false;
+    clockEl.prompt.textContent = '시계 바늘을 손가락으로 돌리거나 버튼으로 움직여 봐!';
+    updateClockFace();
+  }
+}
+
+function adjustClockMinutes(delta) {
+  let total = ((clockState.hour % 12) * 60 + clockState.minute + delta) % 720;
+  if (total < 0) total += 720;
+  const newH = Math.floor(total / 60);
+  clockState.hour = newH === 0 ? 12 : newH;
+  clockState.minute = total % 60;
+  updateClockFace();
+}
+
+function updateClockFromPointer(e) {
+  if (clockState.tab === 'quiz') return;
+  const rect = clockEl.svg.getBoundingClientRect();
+  const dx = e.clientX - (rect.left + rect.width / 2);
+  const dy = e.clientY - (rect.top + rect.height / 2);
+  let deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+  if (deg < 0) deg += 360;
+  const snappedMin = (Math.round(deg / 30) * 5) % 60;
+  const prevMin = clockState.minute;
+  if (prevMin >= 45 && snappedMin <= 15) {
+    clockState.hour = (clockState.hour % 12) + 1;
+  } else if (prevMin <= 15 && snappedMin >= 45) {
+    clockState.hour = ((clockState.hour - 2 + 12) % 12) + 1;
+  }
+  clockState.minute = snappedMin;
+  updateClockFace();
+}
+
+clockEl.svg.addEventListener('pointerdown', (e) => {
+  if (clockState.tab === 'quiz') return;
+  e.preventDefault();
+  clockState.dragging = true;
+  clockEl.svg.setPointerCapture(e.pointerId);
+  updateClockFromPointer(e);
+});
+clockEl.svg.addEventListener('pointermove', (e) => {
+  if (!clockState.dragging) return;
+  e.preventDefault();
+  updateClockFromPointer(e);
+});
+clockEl.svg.addEventListener('pointerup', () => { clockState.dragging = false; });
+clockEl.svg.addEventListener('pointercancel', () => { clockState.dragging = false; });
+
+document.getElementById('btn-go-clock').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  renderClockView();
+  showView('clock');
+});
+document.getElementById('btn-clock-back').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  goLandingFromUi();
+});
+document.querySelectorAll('.clock-tab').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    clockState.tab = btn.dataset.ctab;
+    renderClockView();
+  });
+});
+document.querySelectorAll('.clock-diff-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    clockState.diff = btn.dataset.cdiff;
+    renderClockView();
+  });
+});
+clockEl.btnHint.addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  clockState.showHints = !clockState.showHints;
+  updateClockFace();
+});
+document.getElementById('btn-clock-h-minus').addEventListener('click', () => { playTap(progress.settings.sfx); adjustClockMinutes(-60); });
+document.getElementById('btn-clock-h-plus').addEventListener('click', () => { playTap(progress.settings.sfx); adjustClockMinutes(60); });
+document.getElementById('btn-clock-m-minus').addEventListener('click', () => { playTap(progress.settings.sfx); adjustClockMinutes(-5); });
+document.getElementById('btn-clock-m-plus').addEventListener('click', () => { playTap(progress.settings.sfx); adjustClockMinutes(5); });
+
+clockEl.btnCheck.addEventListener('click', () => {
+  const m = CLOCK_DAILY_MISSIONS[clockState.missionIdx % CLOCK_DAILY_MISSIONS.length];
+  if (clockState.hour === m.hour && clockState.minute === m.minute) {
+    progress.candies += 3;
+    progress.clockSolved = (progress.clockSolved || 0) + 1;
+    persistProgress();
+    playFanfare(progress.settings.sfx);
+    spawnConfetti(['🕐', '🎉', 'HACHI', '⭐']);
+    clockEl.prompt.innerHTML = `와! 정확하게 맞췄어! (+${HACHI_IMG}3)`;
+    if (progress.settings.voice) {
+      speakKorean(`잘했어! ${formatKoreanTime(m.hour, m.minute)}!`, true);
+    }
+    clockState.missionIdx = (clockState.missionIdx + 1) % CLOCK_DAILY_MISSIONS.length;
+    setTimeout(() => {
+      if (currentView === 'clock' && clockState.tab === 'mission') {
+        loadClockMission();
+      }
+    }, 1200);
+  } else {
+    playWrong(progress.settings.sfx);
+    clockEl.prompt.textContent = `지금은 ${formatKoreanTime(clockState.hour, clockState.minute)}이에요! ${formatKoreanTime(m.hour, m.minute)}으로 맞춰보자!`;
+  }
+});
+
+// ==================== 14. RHYTHM PIANO ====================
+const pianoState = {
+  tab: 'song', // 'song' | 'free'
+  songId: 'star',
+  instrument: 'piano',
+  noteIdx: 0,
+  demoTimer: null
+};
+
+const pianoEl = {
+  songBar: document.getElementById('piano-song-bar'),
+  ribbon: document.getElementById('piano-ribbon'),
+  status: document.getElementById('piano-status'),
+  keyboard: document.getElementById('piano-keyboard'),
+  btnDemo: document.getElementById('btn-piano-demo'),
+  dancers: [
+    document.getElementById('piano-dancer-0'),
+    document.getElementById('piano-dancer-1'),
+    document.getElementById('piano-dancer-2')
+  ]
+};
+
+function stopPianoDemo() {
+  if (pianoState.demoTimer) {
+    clearInterval(pianoState.demoTimer);
+    pianoState.demoTimer = null;
+  }
+  if (pianoEl.btnDemo) pianoEl.btnDemo.textContent = '▶️ 미리 듣기';
+}
+
+function bouncePianoDancers() {
+  pianoEl.dancers.forEach((d, idx) => {
+    if (!d) return;
+    d.classList.remove('bounce');
+    setTimeout(() => {
+      d.classList.add('bounce');
+      setTimeout(() => d.classList.remove('bounce'), 160);
+    }, idx * 45);
+  });
+}
+
+function renderPianoView() {
+  document.querySelectorAll('.piano-tab').forEach((b) => {
+    b.classList.toggle('active', b.dataset.ptab === pianoState.tab);
+  });
+  document.querySelectorAll('.piano-inst-btn').forEach((b) => {
+    b.classList.toggle('active-pill', b.dataset.pinst === pianoState.instrument);
+  });
+
+  const isSong = pianoState.tab === 'song';
+  pianoEl.songBar.style.display = isSong ? 'flex' : 'none';
+  pianoEl.btnDemo.style.display = isSong ? 'inline-flex' : 'none';
+  pianoEl.ribbon.style.display = isSong ? 'flex' : 'none';
+
+  pianoEl.songBar.innerHTML = '';
+  PIANO_SONGS.forEach((s) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `draw-chip ${pianoState.songId === s.id ? 'active' : ''}`;
+    btn.textContent = s.title;
+    btn.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      stopPianoDemo();
+      pianoState.songId = s.id;
+      pianoState.noteIdx = 0;
+      renderPianoView();
+    });
+    pianoEl.songBar.appendChild(btn);
+  });
+
+  const song = PIANO_SONGS.find((s) => s.id === pianoState.songId) || PIANO_SONGS[0];
+  let targetKey = -1;
+
+  if (isSong) {
+    const start = Math.max(0, pianoState.noteIdx - 1);
+    const slice = song.notes.slice(start, start + 5);
+    pianoEl.ribbon.innerHTML = '';
+    slice.forEach((n, i) => {
+      const realIdx = start + i;
+      const chip = document.createElement('span');
+      chip.className = `piano-note-chip ${realIdx === pianoState.noteIdx ? 'current' : ''}`;
+      chip.textContent = `${PIANO_KEYS[n.k].label}(${n.l})`;
+      pianoEl.ribbon.appendChild(chip);
+    });
+    if (pianoState.noteIdx < song.notes.length) {
+      targetKey = song.notes[pianoState.noteIdx].k;
+      pianoEl.status.textContent = `반짝이는 "${PIANO_KEYS[targetKey].label}" 건반을 눌러봐! (${pianoState.noteIdx + 1}/${song.notes.length})`;
+    }
+  } else {
+    pianoEl.status.textContent = '마음대로 건반을 눌러 예쁜 음악을 만들어 봐!';
+  }
+
+  pianoEl.keyboard.innerHTML = '';
+  PIANO_KEYS.forEach((keyObj) => {
+    const kBtn = document.createElement('button');
+    kBtn.type = 'button';
+    kBtn.className = `piano-key ${keyObj.idx === targetKey ? 'target' : ''}`;
+    kBtn.style.background = keyObj.color;
+    kBtn.style.boxShadow = `0 6px 0 ${keyObj.dark}`;
+    kBtn.textContent = keyObj.label;
+
+    kBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      unlockAudio();
+      playPianoNote(keyObj.freq, pianoState.instrument, true);
+      bouncePianoDancers();
+      kBtn.classList.add('pressed');
+      setTimeout(() => kBtn.classList.remove('pressed'), 140);
+
+      if (pianoState.tab === 'song') {
+        stopPianoDemo();
+        const curSong = PIANO_SONGS.find((s) => s.id === pianoState.songId) || PIANO_SONGS[0];
+        if (pianoState.noteIdx < curSong.notes.length && keyObj.idx === curSong.notes[pianoState.noteIdx].k) {
+          pianoState.noteIdx += 1;
+          if (pianoState.noteIdx >= curSong.notes.length) {
+            progress.candies += 5;
+            progress.pianoCleared = (progress.pianoCleared || 0) + 1;
+            persistProgress();
+            playFanfare(progress.settings.sfx);
+            spawnConfetti(['🎹', '🎵', 'HACHI', '⭐']);
+            pianoEl.status.innerHTML = `🎉 ${curSong.title} 연주 완성! (+${HACHI_IMG}5)`;
+            pianoState.noteIdx = 0;
+            setTimeout(() => {
+              if (currentView === 'piano' && pianoState.tab === 'song') renderPianoView();
+            }, 1300);
+          } else {
+            renderPianoView();
+          }
+        }
+      }
+    });
+
+    pianoEl.keyboard.appendChild(kBtn);
+  });
+}
+
+document.getElementById('btn-go-piano').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  pianoState.noteIdx = 0;
+  renderPianoView();
+  showView('piano');
+});
+document.getElementById('btn-piano-back').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  stopPianoDemo();
+  goLandingFromUi();
+});
+document.querySelectorAll('.piano-tab').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    stopPianoDemo();
+    pianoState.tab = btn.dataset.ptab;
+    pianoState.noteIdx = 0;
+    renderPianoView();
+  });
+});
+document.querySelectorAll('.piano-inst-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    pianoState.instrument = btn.dataset.pinst;
+    renderPianoView();
+  });
+});
+pianoEl.btnDemo.addEventListener('click', () => {
+  unlockAudio();
+  if (pianoState.demoTimer) {
+    stopPianoDemo();
+    return;
+  }
+  const song = PIANO_SONGS.find((s) => s.id === pianoState.songId) || PIANO_SONGS[0];
+  let idx = 0;
+  pianoEl.btnDemo.textContent = '⏹️ 멈춤';
+  const playNext = () => {
+    if (idx >= song.notes.length || currentView !== 'piano') {
+      stopPianoDemo();
+      return;
+    }
+    const n = song.notes[idx];
+    playPianoNote(PIANO_KEYS[n.k].freq, pianoState.instrument, true);
+    bouncePianoDancers();
+    pianoEl.status.textContent = `🎵 미리 듣기 중: ${PIANO_KEYS[n.k].label} (${n.l})`;
+    idx += 1;
+  };
+  playNext();
+  pianoState.demoTimer = setInterval(playNext, 440);
+});
+
+// ==================== 15. KOREAN WORD CHAIN & DICTATION ====================
+const korState = {
+  tab: 'chain', // 'chain' | 'dictation'
+  chainLog: [],
+  usedWords: new Set(),
+  lastWord: '사과',
+  dictLevel: 'easy',
+  dictIdx: 0,
+  dictSlow: false,
+  dictItem: null,
+  dictBlocks: [],
+  dictPickedIndices: [],
+  dictLocked: false
+};
+
+const korEl = {
+  chainPanel: document.getElementById('kor-chain-panel'),
+  dictPanel: document.getElementById('kor-dict-panel'),
+  chainCount: document.getElementById('kor-chain-count'),
+  chainLog: document.getElementById('kor-chain-log'),
+  chainHints: document.getElementById('kor-chain-hints'),
+  chainInput: document.getElementById('kor-chain-input'),
+  dictEmoji: document.getElementById('kor-dict-emoji'),
+  dictSlots: document.getElementById('kor-dict-slots'),
+  dictMsg: document.getElementById('kor-dict-msg'),
+  dictTiles: document.getElementById('kor-dict-tiles'),
+  btnDictSlow: document.getElementById('btn-kor-dict-slow')
+};
+
+function startNewWordChain() {
+  const starters = ['사과', '바나나', '고양이', '자동차', '무지개', '도토리'];
+  const first = starters[Math.floor(Math.random() * starters.length)];
+  korState.lastWord = first;
+  korState.usedWords = new Set([first]);
+  korState.chainLog = [
+    { who: 'ai', text: `치이카와: 안녕! 내가 먼저 "${first}" 할게! "${first[first.length - 1]}"(으)로 시작하는 말을 이어봐!` }
+  ];
+  korEl.chainHints.innerHTML = '';
+  renderWordChain();
+}
+
+function renderWordChain() {
+  korEl.chainCount.textContent = String(korState.usedWords.size);
+  korEl.chainLog.innerHTML = '';
+  korState.chainLog.forEach((m) => {
+    const div = document.createElement('div');
+    div.className = `kor-msg ${m.who}`;
+    div.textContent = m.text;
+    korEl.chainLog.appendChild(div);
+  });
+  korEl.chainLog.scrollTop = korEl.chainLog.scrollHeight;
+}
+
+function submitChainWord(rawWord) {
+  const word = (rawWord || '').trim();
+  if (!isValidHangulWord(word)) {
+    playWrong(progress.settings.sfx);
+    korState.chainLog.push({ who: 'ai', text: '치이카와: 두 글자 이상의 예쁜 한글 낱말을 써줘!' });
+    renderWordChain();
+    return;
+  }
+  if (korState.usedWords.has(word)) {
+    playWrong(progress.settings.sfx);
+    korState.chainLog.push({ who: 'ai', text: `치이카와: "${word}"(은)는 아까 나온 말이에요! 다른 걸 써보자!` });
+    renderWordChain();
+    return;
+  }
+  if (!matchesChainChar(korState.lastWord, word)) {
+    playWrong(progress.settings.sfx);
+    const need = korState.lastWord[korState.lastWord.length - 1];
+    korState.chainLog.push({ who: 'ai', text: `치이카와: "${need}"(으)로 시작하는 단어여야 해요!` });
+    renderWordChain();
+    return;
+  }
+
+  korState.usedWords.add(word);
+  korState.lastWord = word;
+  korState.chainLog.push({ who: 'user', text: word });
+  korEl.chainInput.value = '';
+  korEl.chainHints.innerHTML = '';
+
+  progress.candies += 2;
+  progress.koreanSolved = (progress.koreanSolved || 0) + 1;
+  persistProgress();
+  playCorrect(2, progress.settings.sfx);
+  spawnConfetti(['📝', '⭐', 'HACHI']);
+  renderWordChain();
+
+  setTimeout(() => {
+    if (currentView !== 'korean' || korState.tab !== 'chain') return;
+    const lastCh = word[word.length - 1];
+    const aiReply = findAiChainWord(lastCh, korState.usedWords);
+    if (!aiReply) {
+      progress.candies += 5;
+      persistProgress();
+      playFanfare(progress.settings.sfx);
+      spawnConfetti(['🏆', '🎉', 'HACHI']);
+      korState.chainLog.push({ who: 'ai', text: `치이카와: 앗! 내가 생각나는 단어가 없어~ 네가 이겼어! (보너스 +5)` });
+      renderWordChain();
+      return;
+    }
+    korState.usedWords.add(aiReply);
+    korState.lastWord = aiReply;
+    const nextCh = aiReply[aiReply.length - 1];
+    korState.chainLog.push({ who: 'ai', text: `치이카와: "${aiReply}"! 다음은 "${nextCh}"!` });
+    if (progress.settings.voice) {
+      speakKorean(aiReply, true);
+    }
+    renderWordChain();
+  }, 420);
+}
+
+function loadDictationQuestion() {
+  const list = DICTATION_LEVELS[korState.dictLevel] || DICTATION_LEVELS.easy;
+  const item = list[korState.dictIdx % list.length];
+  korState.dictItem = item;
+  korState.dictBlocks = buildSyllableBlocks(item);
+  korState.dictPickedIndices = [];
+  korState.dictLocked = false;
+  korEl.dictEmoji.textContent = item.emoji;
+  korEl.dictMsg.textContent = '소리를 듣고 아래 글자 블록을 순서대로 눌러봐!';
+  renderDictation();
+  if (progress.settings.voice) {
+    speakKorean(item.text, true, { rate: korState.dictSlow ? 0.72 : 0.95 });
+  }
+}
+
+function renderDictation() {
+  const targetChars = korState.dictItem.text.replace(/\s+/g, '').split('');
+  korEl.dictSlots.innerHTML = '';
+  targetChars.forEach((_, idx) => {
+    const slot = document.createElement('span');
+    const pickedTileIdx = korState.dictPickedIndices[idx];
+    const hasVal = typeof pickedTileIdx === 'number';
+    slot.className = `kor-slot ${hasVal ? 'filled' : ''}`;
+    slot.textContent = hasVal ? korState.dictBlocks[pickedTileIdx] : '';
+    korEl.dictSlots.appendChild(slot);
+  });
+
+  korEl.dictTiles.innerHTML = '';
+  korState.dictBlocks.forEach((ch, idx) => {
+    const used = korState.dictPickedIndices.includes(idx);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `kor-tile-btn ${used ? 'used' : ''}`;
+    btn.textContent = ch;
+    btn.addEventListener('click', () => {
+      if (korState.dictLocked || used) return;
+      playTap(progress.settings.sfx);
+      korState.dictPickedIndices.push(idx);
+      renderDictation();
+
+      if (korState.dictPickedIndices.length === targetChars.length) {
+        const built = korState.dictPickedIndices.map((ti) => korState.dictBlocks[ti]).join('');
+        const expected = targetChars.join('');
+        if (built === expected) {
+          korState.dictLocked = true;
+          progress.candies += 2;
+          progress.koreanSolved = (progress.koreanSolved || 0) + 1;
+          persistProgress();
+          playCorrect(2, progress.settings.sfx);
+          spawnConfetti(['✍️', '⭐', 'HACHI']);
+          korEl.dictMsg.innerHTML = `정답! "${korState.dictItem.text}" 정말 잘 썼어! (+${HACHI_IMG}2)`;
+          if (progress.settings.voice) {
+            speakKorean(`정답! ${korState.dictItem.text}!`, true);
+          }
+          setTimeout(() => {
+            if (currentView === 'korean' && korState.tab === 'dictation') {
+              korState.dictIdx += 1;
+              loadDictationQuestion();
+            }
+          }, 1250);
+        } else {
+          playWrong(progress.settings.sfx);
+          korEl.dictMsg.textContent = '아깝다! 다시 소리를 듣고 글자를 맞춰보자!';
+          setTimeout(() => {
+            korState.dictPickedIndices = [];
+            renderDictation();
+          }, 600);
+        }
+      }
+    });
+    korEl.dictTiles.appendChild(btn);
+  });
+}
+
+function renderKoreanView() {
+  document.querySelectorAll('.kor-tab').forEach((b) => {
+    b.classList.toggle('active', b.dataset.ktab === korState.tab);
+  });
+  document.querySelectorAll('.kor-dlv-btn').forEach((b) => {
+    b.classList.toggle('active-pill', b.dataset.dlv === korState.dictLevel);
+  });
+
+  if (korState.tab === 'chain') {
+    korEl.chainPanel.style.display = 'flex';
+    korEl.dictPanel.style.display = 'none';
+    if (korState.chainLog.length === 0) startNewWordChain();
+    else renderWordChain();
+  } else {
+    korEl.chainPanel.style.display = 'none';
+    korEl.dictPanel.style.display = 'flex';
+    loadDictationQuestion();
+  }
+}
+
+document.getElementById('btn-go-korean').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  renderKoreanView();
+  showView('korean');
+});
+document.getElementById('btn-korean-back').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  goLandingFromUi();
+});
+document.querySelectorAll('.kor-tab').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    korState.tab = btn.dataset.ktab;
+    renderKoreanView();
+  });
+});
+document.getElementById('btn-kor-chain-reset').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  startNewWordChain();
+});
+document.getElementById('btn-kor-chain-send').addEventListener('click', () => {
+  submitChainWord(korEl.chainInput.value);
+});
+korEl.chainInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') submitChainWord(korEl.chainInput.value);
+});
+document.getElementById('btn-kor-chain-hint').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  const lastCh = korState.lastWord[korState.lastWord.length - 1];
+  const hints = getChainHints(lastCh, korState.usedWords, 3);
+  korEl.chainHints.innerHTML = '';
+  if (hints.length === 0) {
+    korEl.chainHints.innerHTML = '<span class="badge-pill">사전에 힌트가 없어요! 새 게임을 눌러보세요</span>';
+    return;
+  }
+  hints.forEach((hw) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'icon-pill-btn active-pill';
+    btn.textContent = `💡 ${hw}`;
+    btn.addEventListener('click', () => submitChainWord(hw));
+    korEl.chainHints.appendChild(btn);
+  });
+});
+
+document.querySelectorAll('.kor-dlv-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    korState.dictLevel = btn.dataset.dlv;
+    korState.dictIdx = 0;
+    renderKoreanView();
+  });
+});
+document.getElementById('btn-kor-dict-speak').addEventListener('click', () => {
+  if (korState.dictItem) {
+    speakKorean(korState.dictItem.text, true, { rate: korState.dictSlow ? 0.72 : 0.95 });
+  }
+});
+korEl.btnDictSlow.addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  korState.dictSlow = !korState.dictSlow;
+  korEl.btnDictSlow.classList.toggle('active-pill', korState.dictSlow);
+  if (korState.dictItem) {
+    speakKorean(korState.dictItem.text, true, { rate: korState.dictSlow ? 0.72 : 0.95 });
+  }
+});
+document.getElementById('btn-kor-dict-del').addEventListener('click', () => {
+  if (korState.dictLocked) return;
+  playTap(progress.settings.sfx);
+  korState.dictPickedIndices.pop();
+  renderDictation();
+});
+document.getElementById('btn-kor-dict-next').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  korState.dictIdx += 1;
+  loadDictationQuestion();
 });
 
 if ('serviceWorker' in navigator) {

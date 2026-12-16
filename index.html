@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=26" />
+  <link rel="stylesheet" href="./styles.css?v=27" />
 </head>
 <body>
   <div class="app-shell">
@@ -117,6 +117,42 @@
             <small>색칠하기 · 자유 스케치 · 캐릭터 전시관!</small>
             <div class="landing-stats">
               <span>🖼️ 내 작품 <b id="landing-artworks">0</b>점</span>
+            </div>
+          </div>
+          <span class="landing-arrow">➡️</span>
+        </button>
+
+        <button id="btn-go-clock" class="landing-card clock" type="button">
+          <div class="landing-card-icon">🕐</div>
+          <div class="landing-card-body">
+            <strong>시계 탐험대</strong>
+            <small>바늘 돌리기 · 몇 시일까 · 구구단 5단 연계!</small>
+            <div class="landing-stats">
+              <span>⏰ 해결 <b id="landing-clock">0</b>문제</span>
+            </div>
+          </div>
+          <span class="landing-arrow">➡️</span>
+        </button>
+
+        <button id="btn-go-piano" class="landing-card piano" type="button">
+          <div class="landing-card-icon">🎹</div>
+          <div class="landing-card-body">
+            <strong>리듬 피아노</strong>
+            <small>작은 별 · 곰 세 마리 · 나비야 직접 연주!</small>
+            <div class="landing-stats">
+              <span>🎵 완주 <b id="landing-piano">0</b>곡</span>
+            </div>
+          </div>
+          <span class="landing-arrow">➡️</span>
+        </button>
+
+        <button id="btn-go-korean" class="landing-card korean" type="button">
+          <div class="landing-card-icon">📝</div>
+          <div class="landing-card-body">
+            <strong>한글 끝말잇기 & 받아쓰기</strong>
+            <small>치이카와 끝말잇기 · 초1 받아쓰기 블록!</small>
+            <div class="landing-stats">
+              <span>✏️ 성공 <b id="landing-korean">0</b>개</span>
             </div>
           </div>
           <span class="landing-arrow">➡️</span>
@@ -855,8 +891,159 @@
         </div>
       </div>
     </section>
+
+    <!-- 13. CLOCK EXPLORER VIEW -->
+    <section id="view-clock" class="view" aria-label="시계 탐험대">
+      <div class="sub-header" style="margin-bottom: 6px;">
+        <button id="btn-clock-back" class="icon-pill-btn" type="button">⬅️ 메인</button>
+        <h2>🕐 시계 탐험대</h2>
+        <div class="candy-badge"><img src="./icons/hachiware.svg" class="hachi-icon" alt="하치와레" /> <span id="clock-candies">10</span></div>
+      </div>
+
+      <div class="mode-switch-card" style="margin-bottom: 8px; padding: 6px;">
+        <div class="mode-tabs mode-tabs-3">
+          <button class="mode-tab clock-tab active" type="button" data-ctab="quiz"><span>⏰ 몇 시일까</span></button>
+          <button class="mode-tab clock-tab" type="button" data-ctab="mission"><span>🖐️ 바늘 맞추기</span></button>
+          <button class="mode-tab clock-tab" type="button" data-ctab="free"><span>🕰️ 놀이터</span></button>
+        </div>
+      </div>
+
+      <div id="clock-stage-card" class="clock-stage-card">
+        <div class="clock-topbar">
+          <span id="clock-daynight" class="badge-pill">☀️ 낮</span>
+          <button id="btn-clock-hint" class="icon-pill-btn" type="button" style="font-size: 0.78rem; padding: 3px 9px;">💡 5단 눈금 ON</button>
+        </div>
+        <svg id="clock-svg" class="clock-svg" viewBox="0 0 220 220" aria-label="아날로그 시계"></svg>
+        <div id="clock-prompt" class="speech-bubble" style="width: 100%; min-height: 40px; font-size: 0.88rem;">
+          지금 몇 시 몇 분일까?
+        </div>
+      </div>
+
+      <!-- Clock Quiz Panel -->
+      <div id="clock-quiz-panel">
+        <div class="tempo-row" style="margin-bottom: 8px;">
+          <button class="icon-pill-btn clock-diff-btn active-pill" type="button" data-cdiff="easy">🐣 쉬움</button>
+          <button class="icon-pill-btn clock-diff-btn" type="button" data-cdiff="normal">🐰 보통(5분)</button>
+          <button class="icon-pill-btn clock-diff-btn" type="button" data-cdiff="hard">🔥 도전</button>
+        </div>
+        <div id="clock-choices" class="clock-choices"></div>
+      </div>
+
+      <!-- Clock Dial Controls (Mission & Free) -->
+      <div id="clock-dial-panel" style="display: none;">
+        <div class="clock-dial-btns">
+          <button id="btn-clock-h-minus" class="btn-chunky cream" type="button">-1시간</button>
+          <button id="btn-clock-h-plus" class="btn-chunky cream" type="button">+1시간</button>
+          <button id="btn-clock-m-minus" class="btn-chunky secondary" type="button">-5분</button>
+          <button id="btn-clock-m-plus" class="btn-chunky secondary" type="button">+5분</button>
+        </div>
+        <div id="clock-free-readout" class="clock-free-readout" style="display: none;">3시 정각</div>
+        <button id="btn-clock-check" class="btn-chunky green" type="button" style="width: 100%; margin-top: 8px;">
+          ✅ 다 맞췄어!
+        </button>
+      </div>
+    </section>
+
+    <!-- 14. RHYTHM PIANO VIEW -->
+    <section id="view-piano" class="view" aria-label="리듬 피아노">
+      <div class="sub-header" style="margin-bottom: 6px;">
+        <button id="btn-piano-back" class="icon-pill-btn" type="button">⬅️ 메인</button>
+        <h2>🎹 리듬 피아노</h2>
+        <div class="candy-badge"><img src="./icons/hachiware.svg" class="hachi-icon" alt="하치와레" /> <span id="piano-candies">10</span></div>
+      </div>
+
+      <div class="mode-switch-card" style="margin-bottom: 8px; padding: 6px;">
+        <div class="mode-tabs">
+          <button class="mode-tab piano-tab active" type="button" data-ptab="song"><span>🎵 동요 따라 치기</span></button>
+          <button class="mode-tab piano-tab" type="button" data-ptab="free"><span>🎹 자유 연주</span></button>
+        </div>
+      </div>
+
+      <div id="piano-song-bar" class="draw-mode-bar" style="margin-bottom: 4px;"></div>
+
+      <div class="piano-inst-row">
+        <div style="display: flex; gap: 4px;">
+          <button class="icon-pill-btn piano-inst-btn active-pill" type="button" data-pinst="piano">🎹 피아노</button>
+          <button class="icon-pill-btn piano-inst-btn" type="button" data-pinst="xylophone">🔔 실로폰</button>
+          <button class="icon-pill-btn piano-inst-btn" type="button" data-pinst="synth">🐱 신스</button>
+        </div>
+        <button id="btn-piano-demo" class="icon-pill-btn" type="button" style="background: #FFE8F1; border-color: var(--pink); color: #9D174D;">▶️ 미리 듣기</button>
+      </div>
+
+      <div class="piano-stage">
+        <div class="piano-dancers">
+          <img id="piano-dancer-0" src="./icons/pet-1.svg" class="piano-dancer" alt="치이카와" />
+          <img id="piano-dancer-1" src="./icons/hachiware.svg" class="piano-dancer" alt="하치와레" />
+          <img id="piano-dancer-2" src="./icons/pet-5.svg" class="piano-dancer" alt="우사기" />
+        </div>
+        <div id="piano-ribbon" class="piano-ribbon"></div>
+        <div id="piano-status" class="song-status-msg" style="margin: 4px 0 0;">반짝이는 건반을 눌러 연주해 봐!</div>
+      </div>
+
+      <div id="piano-keyboard" class="piano-keyboard"></div>
+    </section>
+
+    <!-- 15. KOREAN WORD CHAIN & DICTATION VIEW -->
+    <section id="view-korean" class="view" aria-label="한글 놀이">
+      <div class="sub-header" style="margin-bottom: 6px;">
+        <button id="btn-korean-back" class="icon-pill-btn" type="button">⬅️ 메인</button>
+        <h2>📝 한글 놀이</h2>
+        <div class="candy-badge"><img src="./icons/hachiware.svg" class="hachi-icon" alt="하치와레" /> <span id="korean-candies">10</span></div>
+      </div>
+
+      <div class="mode-switch-card" style="margin-bottom: 8px; padding: 6px;">
+        <div class="mode-tabs">
+          <button class="mode-tab kor-tab active" type="button" data-ktab="chain"><span>💬 끝말잇기</span></button>
+          <button class="mode-tab kor-tab" type="button" data-ktab="dictation"><span>✍️ 초1 받아쓰기</span></button>
+        </div>
+      </div>
+
+      <!-- Word Chain Panel -->
+      <div id="kor-chain-panel" class="kor-panel">
+        <div class="balloon-hud" style="margin-bottom: 6px;">
+          <span class="badge-pill">🔗 이어진 단어 <span id="kor-chain-count">1</span>개</span>
+          <button id="btn-kor-chain-reset" class="icon-pill-btn" type="button" style="font-size: 0.8rem;">🔄 새 게임</button>
+        </div>
+
+        <div id="kor-chain-log" class="kor-chain-log"></div>
+
+        <div id="kor-chain-hints" class="kor-chain-hints"></div>
+
+        <div class="kor-input-row">
+          <input id="kor-chain-input" class="kor-input" type="text" placeholder="다음 한글 단어를 입력해 봐!" autocomplete="off" />
+          <button id="btn-kor-chain-send" class="btn-chunky green" type="button" style="padding: 9px 14px; font-size: 0.94rem;">전송</button>
+          <button id="btn-kor-chain-hint" class="icon-pill-btn" type="button" style="padding: 9px 10px;">💡 힌트</button>
+        </div>
+      </div>
+
+      <!-- Dictation Panel -->
+      <div id="kor-dict-panel" class="kor-panel" style="display: none;">
+        <div class="tempo-row" style="margin-bottom: 8px;">
+          <button class="icon-pill-btn kor-dlv-btn active-pill" type="button" data-dlv="easy">🐣 1단계</button>
+          <button class="icon-pill-btn kor-dlv-btn" type="button" data-dlv="normal">🐰 2단계</button>
+          <button class="icon-pill-btn kor-dlv-btn" type="button" data-dlv="hard">🔥 3단계</button>
+        </div>
+
+        <div class="kor-dict-card">
+          <div id="kor-dict-emoji" style="font-size: 3rem; line-height: 1.1;">🍌</div>
+          <div style="display: flex; gap: 6px; justify-content: center; margin: 8px 0;">
+            <button id="btn-kor-dict-speak" class="btn-chunky secondary" type="button" style="padding: 8px 14px; font-size: 0.92rem;">🔊 소리 듣기</button>
+            <button id="btn-kor-dict-slow" class="icon-pill-btn" type="button">🐢 천천히</button>
+          </div>
+          <div id="kor-dict-slots" class="kor-dict-slots"></div>
+          <div id="kor-dict-msg" class="song-status-msg" style="margin: 6px 0 0;">소리를 듣고 아래 글자 블록을 순서대로 눌러봐!</div>
+        </div>
+
+        <div id="kor-dict-tiles" class="kor-dict-tiles"></div>
+
+        <div style="display: flex; gap: 8px; margin-top: 8px;">
+          <button id="btn-kor-dict-del" class="btn-chunky cream" type="button" style="flex: 1; padding: 10px;">⬅️ 지우기</button>
+          <button id="btn-kor-dict-next" class="btn-chunky" type="button" style="flex: 1; padding: 10px;">➡️ 다음 문제</button>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <script type="module" src="./app.js?v=26"></script>
+  <script type="module" src="./app.js?v=27"></script>
 </body>
 </html>

@@ -1,13 +1,16 @@
-const CACHE_NAME = 'gugudan-pet-v26';
+const CACHE_NAME = 'gugudan-pet-v27';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=26',
+  './styles.css?v=27',
   './data.js',
   './audio.js',
   './english.js',
   './drawing.js',
-  './app.js?v=26',
+  './clock.js',
+  './piano.js',
+  './korean.js',
+  './app.js?v=27',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/hachiware.svg',
