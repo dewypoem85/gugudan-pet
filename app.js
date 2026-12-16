@@ -3230,7 +3230,8 @@ document.getElementById('btn-museum-delete').addEventListener('click', () => {
 // ==================== STEPPING-STONE BRIDGE RUN GAME ====================
 const bridgeState = {
   diff: 'easy', // 'easy' (2) | 'normal' (3) | 'hard' (4)
-  dans: new Set([1, 2, 3, 4, 5]),
+  order: 'seq', // 'seq' (1→2→3단 순서 후 랜덤) | 'random'
+  dans: new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]),
   running: false,
   locked: false,
   timeLeft: 60,
@@ -3240,7 +3241,14 @@ const bridgeState = {
   earnedCandies: 0,
   mistakeMap: new Map(),
   timerId: null,
-  currentQ: null
+  stepTimeoutId: null,
+  seqQueue: [],
+  seqIndex: 0,
+  announcedRandom: false,
+  runnerLeftPct: 50,
+  runnerBottomPx: 6,
+  activeRowData: null,
+  upcomingRowData: null
 };
 
 const bridgeEl = {
@@ -3250,13 +3258,14 @@ const bridgeEl = {
   play: document.getElementById('bridge-play'),
   result: document.getElementById('bridge-result'),
   steps: document.getElementById('bridge-steps'),
+  phasePill: document.getElementById('bridge-phase-pill'),
   combo: document.getElementById('bridge-combo'),
   time: document.getElementById('bridge-time'),
   equation: document.getElementById('bridge-equation'),
   status: document.getElementById('bridge-status'),
   stage: document.getElementById('bridge-stage'),
-  choicesRow: document.getElementById('bridge-choices-row'),
-  currentStone: document.getElementById('bridge-current-stone'),
+  world: document.getElementById('bridge-world'),
+  rows: document.getElementById('bridge-rows'),
   runner: document.getElementById('bridge-runner'),
   resBadge: document.getElementById('bridge-result-badge'),
   resSteps: document.getElementById('bridge-res-steps'),
@@ -3271,6 +3280,10 @@ function stopBridgeGame() {
     clearInterval(bridgeState.timerId);
     bridgeState.timerId = null;
   }
+  if (bridgeState.stepTimeoutId) {
+    clearTimeout(bridgeState.stepTimeoutId);
+    bridgeState.stepTimeoutId = null;
+  }
   bridgeState.running = false;
   bridgeState.locked = false;
 }
@@ -3283,21 +3296,89 @@ function generateBridgeChoices(dan, b, count) {
   return shuffle([ans, ...distractors]);
 }
 
-function moveRunnerToElement(targetEl, hop = false) {
-  if (!bridgeEl.stage || !bridgeEl.runner || !targetEl) return;
-  const stageRect = bridgeEl.stage.getBoundingClientRect();
-  const targetRect = targetEl.getBoundingClientRect();
-  if (stageRect.width === 0 || stageRect.height === 0) return;
-
-  const cx = targetRect.left - stageRect.left + targetRect.width / 2;
-  const cy = targetRect.top - stageRect.top + targetRect.height / 2 - 12;
-  bridgeEl.runner.style.left = `${cx}px`;
-  bridgeEl.runner.style.top = `${cy}px`;
-
+function moveBridgeRunner(leftPct, bottomPx, hop = false) {
+  if (!bridgeEl.runner) return;
+  bridgeEl.runner.style.left = `${leftPct}%`;
+  bridgeEl.runner.style.bottom = `${bottomPx}px`;
   if (hop) {
     bridgeEl.runner.classList.remove('hop');
     void bridgeEl.runner.offsetWidth;
     bridgeEl.runner.classList.add('hop');
+  }
+}
+
+function updateBridgeCamera(landedSteps) {
+  if (!bridgeEl.world) return;
+  const offsetY = landedSteps <= 0 ? 0 : 78 + (landedSteps - 1) * 96;
+  bridgeEl.world.style.transform = `translateY(${offsetY}px)`;
+}
+
+function buildBridgeSeqQueue() {
+  const sortedDans = [...bridgeState.dans].sort((a, b) => a - b);
+  const queue = [];
+  sortedDans.forEach((dan) => {
+    for (let b = 1; b <= 9; b += 1) {
+      queue.push({ dan, b, ans: dan * b, isRandom: false });
+    }
+  });
+  return queue;
+}
+
+function pullBridgeQuestion() {
+  if (bridgeState.order === 'seq' && bridgeState.seqIndex < bridgeState.seqQueue.length) {
+    const item = bridgeState.seqQueue[bridgeState.seqIndex];
+    bridgeState.seqIndex += 1;
+    return item;
+  }
+  const dans = [...bridgeState.dans];
+  const dan = dans[Math.floor(Math.random() * dans.length)];
+  const b = 1 + Math.floor(Math.random() * 9);
+  return { dan, b, ans: dan * b, isRandom: true };
+}
+
+function createBridgeRow(rowIdx, q, isUpcoming) {
+  const count = bridgeState.diff === 'easy' ? 2 : bridgeState.diff === 'normal' ? 3 : 4;
+  const choices = generateBridgeChoices(q.dan, q.b, count);
+
+  const rowEl = document.createElement('div');
+  rowEl.className = `bridge-row cols-${count}${isUpcoming ? ' upcoming' : ''}`;
+  rowEl.dataset.rowIdx = String(rowIdx);
+
+  choices.forEach((val, colIdx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'bridge-tile';
+    btn.textContent = String(val);
+    const colLeftPct = ((colIdx + 0.5) / count) * 100;
+    btn.addEventListener('click', () => handleBridgeTileTap(val, btn, rowIdx, colLeftPct));
+    rowEl.appendChild(btn);
+  });
+
+  bridgeEl.rows.appendChild(rowEl);
+  return rowEl;
+}
+
+function activateCurrentBridgeRow() {
+  const active = bridgeState.activeRowData;
+  if (!active) return;
+  const q = active.q;
+  active.rowEl.classList.remove('upcoming');
+
+  bridgeEl.equation.textContent = `${q.dan} × ${q.b} = ?`;
+  if (bridgeEl.phasePill) {
+    bridgeEl.phasePill.textContent = q.isRandom ? '🎲 랜덤' : `📶 ${q.dan}단`;
+  }
+
+  if (q.isRandom && bridgeState.order === 'seq' && !bridgeState.announcedRandom) {
+    bridgeState.announcedRandom = true;
+    bridgeEl.status.textContent = '🎉 순서 완료! 이제 랜덤 구구단 계속 도전!';
+  } else {
+    bridgeEl.status.textContent = '정답 징검다리를 눌러 앞으로 점프해 봐!';
+  }
+
+  bridgeState.locked = false;
+  if (progress.settings.voice) {
+    speakKorean(getGugudanPromptSpeech(q.dan, q.b), true);
   }
 }
 
@@ -3307,6 +3388,10 @@ function renderBridgeSetup() {
   bridgeEl.setup.style.display = 'block';
   bridgeEl.play.style.display = 'none';
   bridgeEl.result.style.display = 'none';
+
+  document.querySelectorAll('.bridge-order-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.border === bridgeState.order);
+  });
 
   document.querySelectorAll('.bridge-diff-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.bdiff === bridgeState.diff);
@@ -3331,51 +3416,20 @@ function renderBridgeSetup() {
   });
 }
 
-function dealNextBridgeQuestion() {
-  if (!bridgeState.running) return;
-  bridgeState.locked = false;
+function handleBridgeTileTap(val, tileBtn, rowIdx, colLeftPct) {
+  if (!bridgeState.running || bridgeState.locked || !bridgeState.activeRowData) return;
+  if (rowIdx !== bridgeState.activeRowData.rowIdx) return;
 
-  const dans = [...bridgeState.dans];
-  const dan = dans[Math.floor(Math.random() * dans.length)];
-  const b = 1 + Math.floor(Math.random() * 9);
-  bridgeState.currentQ = { dan, b, ans: dan * b };
-
-  bridgeEl.equation.textContent = `${dan} × ${b} = ?`;
-  bridgeEl.status.textContent = '정답 징검다리를 눌러 점프해 봐!';
-
-  const count = bridgeState.diff === 'easy' ? 2 : bridgeState.diff === 'normal' ? 3 : 4;
-  const choices = generateBridgeChoices(dan, b, count);
-
-  bridgeEl.choicesRow.className = `bridge-choices-row cols-${count}`;
-  bridgeEl.choicesRow.innerHTML = '';
-
-  choices.forEach((val) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'bridge-tile';
-    btn.textContent = String(val);
-    btn.addEventListener('click', () => handleBridgeTileTap(val, btn));
-    bridgeEl.choicesRow.appendChild(btn);
-  });
-
-  requestAnimationFrame(() => {
-    moveRunnerToElement(bridgeEl.currentStone, false);
-  });
-
-  if (progress.settings.voice) {
-    speakKorean(getGugudanPromptSpeech(dan, b), true);
-  }
-}
-
-function handleBridgeTileTap(val, tileBtn) {
-  if (!bridgeState.running || bridgeState.locked || !bridgeState.currentQ) return;
-  const q = bridgeState.currentQ;
+  const q = bridgeState.activeRowData.q;
   bridgeState.locked = true;
 
-  moveRunnerToElement(tileBtn, true);
+  const rowBottomPx = 96 + (rowIdx - 1) * 96;
+  moveBridgeRunner(colLeftPct, rowBottomPx, true);
 
   if (val === q.ans) {
     tileBtn.classList.add('correct');
+    bridgeState.runnerLeftPct = colLeftPct;
+    bridgeState.runnerBottomPx = rowBottomPx;
     bridgeState.steps += 1;
     bridgeState.combo += 1;
     if (bridgeState.combo > bridgeState.maxCombo) bridgeState.maxCombo = bridgeState.combo;
@@ -3400,11 +3454,20 @@ function handleBridgeTileTap(val, tileBtn) {
       speakKorean(getGugudanChant(q.dan, q.b), true);
     }
 
-    setTimeout(() => {
+    bridgeState.stepTimeoutId = setTimeout(() => {
       if (!bridgeState.running) return;
-      bridgeEl.currentStone.textContent = `✓ ${q.ans} (${bridgeState.steps}칸)`;
-      dealNextBridgeQuestion();
-    }, 480);
+      bridgeState.activeRowData.rowEl.classList.add('passed');
+      updateBridgeCamera(bridgeState.steps);
+
+      const nextActive = bridgeState.upcomingRowData;
+      const newUpcomingIdx = nextActive.rowIdx + 1;
+      const newUpcomingQ = pullBridgeQuestion();
+      const newUpcomingEl = createBridgeRow(newUpcomingIdx, newUpcomingQ, true);
+
+      bridgeState.activeRowData = nextActive;
+      bridgeState.upcomingRowData = { rowIdx: newUpcomingIdx, q: newUpcomingQ, rowEl: newUpcomingEl };
+      activateCurrentBridgeRow();
+    }, 380);
   } else {
     tileBtn.classList.add('wrong');
     tileBtn.disabled = true;
@@ -3418,11 +3481,11 @@ function handleBridgeTileTap(val, tileBtn) {
     }
     bridgeEl.status.textContent = `앗! ${val} 칸이 흔들려요~ 다른 칸을 눌러봐!`;
 
-    setTimeout(() => {
+    bridgeState.stepTimeoutId = setTimeout(() => {
       if (!bridgeState.running) return;
-      moveRunnerToElement(bridgeEl.currentStone, true);
+      moveBridgeRunner(bridgeState.runnerLeftPct, bridgeState.runnerBottomPx, true);
       bridgeState.locked = false;
-    }, 450);
+    }, 400);
   }
 }
 
@@ -3469,6 +3532,11 @@ function startBridgeGame() {
   bridgeState.maxCombo = 0;
   bridgeState.earnedCandies = 0;
   bridgeState.mistakeMap = new Map();
+  bridgeState.seqQueue = bridgeState.order === 'seq' ? buildBridgeSeqQueue() : [];
+  bridgeState.seqIndex = 0;
+  bridgeState.announcedRandom = false;
+  bridgeState.runnerLeftPct = 50;
+  bridgeState.runnerBottomPx = 6;
 
   bridgeEl.setup.style.display = 'none';
   bridgeEl.result.style.display = 'none';
@@ -3476,9 +3544,27 @@ function startBridgeGame() {
   bridgeEl.steps.textContent = '0';
   bridgeEl.time.textContent = '60';
   bridgeEl.combo.classList.remove('show');
-  bridgeEl.currentStone.textContent = '🚩 출발!';
 
-  dealNextBridgeQuestion();
+  bridgeEl.rows.innerHTML = '';
+  const startRowEl = document.createElement('div');
+  startRowEl.className = 'bridge-start-row';
+  const startStone = document.createElement('div');
+  startStone.className = 'bridge-current-stone';
+  startStone.textContent = '🚩 출발!';
+  startRowEl.appendChild(startStone);
+  bridgeEl.rows.appendChild(startRowEl);
+
+  updateBridgeCamera(0);
+  moveBridgeRunner(50, 6, false);
+
+  const q1 = pullBridgeQuestion();
+  const row1El = createBridgeRow(1, q1, false);
+  const q2 = pullBridgeQuestion();
+  const row2El = createBridgeRow(2, q2, true);
+
+  bridgeState.activeRowData = { rowIdx: 1, q: q1, rowEl: row1El };
+  bridgeState.upcomingRowData = { rowIdx: 2, q: q2, rowEl: row2El };
+  activateCurrentBridgeRow();
 
   bridgeState.timerId = setInterval(() => {
     if (!bridgeState.running) return;
@@ -3500,6 +3586,14 @@ document.getElementById('btn-bridge-back').addEventListener('click', () => {
   playTap(progress.settings.sfx);
   stopBridgeGame();
   goHomeFromUi();
+});
+
+document.querySelectorAll('.bridge-order-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    bridgeState.order = btn.dataset.border;
+    renderBridgeSetup();
+  });
 });
 
 document.querySelectorAll('.bridge-diff-btn').forEach((btn) => {
