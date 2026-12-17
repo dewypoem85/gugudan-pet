@@ -11,6 +11,8 @@ import {
   getPetLevelInfo,
   generateChoices,
   numberToKoreanSino,
+  STAR_THRESHOLDS,
+  calcTimeStars,
   loadProgress,
   saveProgress
 } from './data.js';
@@ -70,9 +72,11 @@ import {
 
 const progress = loadProgress();
 const HACHI_IMG = '<img src="./icons/hachiware.svg" class="hachi-icon" alt="하치와레" />';
+let selectedHomeTab = 'quest'; // 'quest' | 'free'
 let selectedHomeMode = 'jump'; // 'jump' | 'battle'
 let selectedMixDans = new Set([2, 3, 4, 5]);
 let selectedPlaygroundDan = null;
+let activeQuestContext = null;
 let session = null;
 let chestState = { taps: 0, opened: false, baseEarned: 0, bonus: 0 };
 
@@ -133,6 +137,13 @@ const el = {
   petCount: document.getElementById('pet-count'),
   btnToggleSfx: document.getElementById('btn-toggle-sfx'),
   btnToggleVoice: document.getElementById('btn-toggle-voice'),
+  tabHomeQuest: document.getElementById('tab-home-quest'),
+  tabHomeFree: document.getElementById('tab-home-free'),
+  homeQuestPanel: document.getElementById('home-quest-panel'),
+  homeFreePanel: document.getElementById('home-free-panel'),
+  questStarsCount: document.getElementById('quest-stars-count'),
+  questStarsFill: document.getElementById('quest-stars-fill'),
+  questMapContainer: document.getElementById('quest-map-container'),
   tabJump: document.getElementById('tab-jump'),
   tabBattle: document.getElementById('tab-battle'),
   islandGrid: document.getElementById('island-grid'),
@@ -145,6 +156,9 @@ const el = {
   playProgressBadge: document.getElementById('play-progress-badge'),
   playComboBadge: document.getElementById('play-combo-badge'),
   playProgressFill: document.getElementById('play-progress-fill'),
+  playElapsed: document.getElementById('play-elapsed'),
+  playLiveStars: document.getElementById('play-live-stars'),
+  playTargetLabel: document.getElementById('play-target-label'),
   btnToggleInput: document.getElementById('btn-toggle-input'),
   playPetAvatar: document.getElementById('play-pet-avatar'),
   playPetHat: document.getElementById('play-pet-hat'),
@@ -164,15 +178,18 @@ const el = {
   resultNewBadge: document.getElementById('result-new-badge'),
   resultPetEmoji: document.getElementById('result-pet-emoji'),
   resultStars: document.getElementById('result-stars'),
+  resultTimeBanner: document.getElementById('result-time-banner'),
   resultTitle: document.getElementById('result-title'),
   resultCheer: document.getElementById('result-cheer'),
   btnChestTap: document.getElementById('btn-chest-tap'),
   chestMsg: document.getElementById('chest-msg'),
+  resultTime: document.getElementById('result-time'),
   resultScore: document.getElementById('result-score'),
   resultCombo: document.getElementById('result-combo'),
   resultCandies: document.getElementById('result-candies'),
   resultReviewBox: document.getElementById('result-review-box'),
   resultReviewList: document.getElementById('result-review-list'),
+  btnResultRetry: document.getElementById('btn-result-retry'),
   btnResultNext: document.getElementById('btn-result-next'),
 
   playgroundCandies: document.getElementById('playground-candies'),
@@ -291,6 +308,95 @@ function clearSessionTimers() {
     clearTimeout(session.timerId);
     session.timerId = null;
   }
+  if (session && session.clockTimerId) {
+    clearInterval(session.clockTimerId);
+    session.clockTimerId = null;
+  }
+}
+
+function getTotalStars() {
+  const qs = progress.questStars || {};
+  const questSum = Object.values(qs).reduce((a, b) => a + (Number(b) || 0), 0);
+  if (questSum > 0) return questSum;
+  return Object.values(progress.starsByDan || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+}
+
+function isDanUnlocked(dan) {
+  if (dan <= 1) return true;
+  const prevStars = progress.questStars?.[`${dan - 1}_4`] || 0;
+  return prevStars >= 1 || (progress.rescuedPets || []).includes(dan - 1);
+}
+
+function isQuestStepUnlocked(dan, step) {
+  if (!isDanUnlocked(dan)) return false;
+  if (step <= 1) return true;
+  return (progress.questStars?.[`${dan}_${step - 1}`] || 0) >= 1;
+}
+
+function recordQuestStars(dan, step, stars) {
+  if (!dan || !step) return false;
+  if (!progress.questStars) progress.questStars = {};
+  const key = `${dan}_${step}`;
+  progress.questStars[key] = Math.max(progress.questStars[key] || 0, stars);
+  let isNewPet = false;
+  if (step === 4) {
+    const prev = progress.starsByDan?.[dan] || 0;
+    if (stars > prev) progress.starsByDan[dan] = stars;
+    if (!progress.rescuedPets.includes(dan)) {
+      progress.rescuedPets.push(dan);
+      isNewPet = true;
+    }
+  }
+  persistProgress();
+  return isNewPet;
+}
+
+function formatElapsedShort(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function getTimeStarBannerData(elapsed, stars, th) {
+  if (stars >= 3) {
+    return {
+      tier: 'tier-3',
+      text: `⚡ 대단해! ${elapsed}초 만에 클리어해서 ⭐ 별 3개 획득!`
+    };
+  }
+  if (stars === 2) {
+    return {
+      tier: 'tier-2',
+      text: `👏 조금만 더! ${elapsed}초 걸렸어요! ${th.s3}초 안에 풀면 ⭐ 별 3개!`
+    };
+  }
+  return {
+    tier: 'tier-1',
+    text: `💪 끝까지 해냈어! (${elapsed}초) 다음엔 ${th.s3}초 안에 도전해 ⭐ 별 3개 모아보자!`
+  };
+}
+
+function launchQuestStep(dan, step) {
+  activeQuestContext = { dan, step };
+  if (step === 1) {
+    songState.dan = dan;
+    songState.mode = 'sing';
+    songState.verseIndex = 0;
+    songState.beatIndex = 0;
+    renderSongUI();
+    showView('song');
+    el.songStatusMsg.textContent = `🎵 1단계! ${dan}단 노래를 끝까지 들으면 별 3개 + 2단계가 열려요!`;
+  } else if (step === 2) {
+    startTableSession(dan, 'jump', { dan, step: 2 });
+  } else if (step === 3) {
+    matchState.mode = 'open';
+    matchState.pairs = 4;
+    matchState.dans = new Set([dan]);
+    showView('match');
+    startMatchGame({ dan, step: 3 });
+  } else {
+    startTableSession(dan, 'battle', { dan, step: 4 });
+  }
 }
 
 function showView(name, pushHistory = true) {
@@ -365,7 +471,7 @@ function showView(name, pushHistory = true) {
 }
 
 function renderLanding() {
-  const totalStars = Object.values(progress.starsByDan).reduce((a, b) => a + (Number(b) || 0), 0);
+  const totalStars = getTotalStars();
   if (el.landingCandies) el.landingCandies.textContent = String(progress.candies);
   if (el.landingStars) el.landingStars.textContent = String(totalStars);
   if (el.landingPets) el.landingPets.textContent = String(progress.rescuedPets.length);
@@ -422,19 +528,174 @@ function renderPetImg(info) {
   return `<img src="${info.petIcon}" class="pet-img" alt="${info.petName}" />`;
 }
 
+const QUEST_STEP_DEFS = [
+  { step: 1, label: '노래 따라 보기', icon: '🎵', short: '리듬 익히기' },
+  { step: 2, label: '점프 놀이', icon: '🐰', short: '원리 이해' },
+  { step: 3, label: '짝꿍 찾기', icon: '🃏', short: '놀이 복습' },
+  { step: 4, label: '보스 구출!', icon: '👑', short: '랜덤 도전' }
+];
+
+function renderQuestMap() {
+  if (!el.questMapContainer) return;
+  const totalQuestStars = getTotalStars();
+  if (el.questStarsCount) el.questStarsCount.textContent = String(totalQuestStars);
+  if (el.questStarsFill) {
+    const pct = Math.min(100, Math.round((totalQuestStars / 108) * 100));
+    el.questStarsFill.style.width = `${pct}%`;
+  }
+
+  // Locate the furthest active frontier stone across unlocked dans
+  let frontierDan = 1;
+  let frontierStep = 1;
+  for (let d = 1; d <= 9; d++) {
+    if (!isDanUnlocked(d)) break;
+    frontierDan = d;
+    let foundOpen = false;
+    for (let s = 1; s <= 4; s++) {
+      if ((progress.questStars?.[`${d}_${s}`] || 0) === 0 && isQuestStepUnlocked(d, s)) {
+        frontierStep = s;
+        foundOpen = true;
+        break;
+      }
+    }
+    if (foundOpen) break;
+    if (d < 9 && !isDanUnlocked(d + 1)) {
+      frontierStep = 4;
+      break;
+    }
+    frontierStep = 0;
+  }
+
+  el.questMapContainer.innerHTML = '';
+  TABLES.forEach((t) => {
+    const unlocked = isDanUnlocked(t.dan);
+    const danStars = [1, 2, 3, 4].reduce((sum, s) => sum + (progress.questStars?.[`${t.dan}_${s}`] || 0), 0);
+    const bossDone = (progress.questStars?.[`${t.dan}_4`] || 0) >= 1;
+
+    const block = document.createElement('div');
+    block.className = `quest-island-block${unlocked ? '' : ' locked'}`;
+    block.style.background = t.color;
+
+    if (!unlocked) {
+      block.innerHTML = `
+        <div class="quest-island-head">
+          <div class="quest-island-title-wrap">
+            <img src="${t.petIcon}" class="quest-island-icon" alt="${t.petName}" />
+            <div>
+              <div class="quest-island-title">🔒 ${t.dan}단 · ${t.islandName}</div>
+              <div class="quest-island-sub">${t.dan - 1}단 보스를 구출하면 열려요!</div>
+            </div>
+          </div>
+          <span class="badge-pill" style="opacity:0.7;">0 / 12 ⭐</span>
+        </div>
+      `;
+      el.questMapContainer.appendChild(block);
+      return;
+    }
+
+    const head = document.createElement('div');
+    head.className = 'quest-island-head';
+    head.innerHTML = `
+      <div class="quest-island-title-wrap">
+        <img src="${t.petIcon}" class="quest-island-icon" alt="${t.petName}" />
+        <div>
+          <div class="quest-island-title">${bossDone ? '✅ ' : ''}${t.dan}단 · ${t.islandName}</div>
+          <div class="quest-island-sub">${bossDone ? `${t.petName} 구출 완료!` : `${t.petName} 구출 작전!`}</div>
+        </div>
+      </div>
+      <div class="quest-head-actions">
+        ${!bossDone ? `<button type="button" class="quest-skip-btn" data-qskip="${t.dan}">⚡ 바로 보스전</button>` : ''}
+        <span class="badge-pill">${danStars}/12 ⭐</span>
+      </div>
+    `;
+    const skipBtn = head.querySelector('[data-qskip]');
+    if (skipBtn) {
+      skipBtn.addEventListener('click', () => {
+        playTap(progress.settings.sfx);
+        launchQuestStep(t.dan, 4);
+      });
+    }
+    block.appendChild(head);
+
+    const pathWrap = document.createElement('div');
+    pathWrap.className = 'quest-steps-path';
+
+    QUEST_STEP_DEFS.forEach((def, idx) => {
+      const stepUnlocked = isQuestStepUnlocked(t.dan, def.step);
+      const stars = progress.questStars?.[`${t.dan}_${def.step}`] || 0;
+      const isCurrent = t.dan === frontierDan && def.step === frontierStep;
+      const isDone = stars > 0;
+
+      const row = document.createElement('div');
+      row.className = `quest-step-row pos-${idx}`;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.qdan = String(t.dan);
+      btn.dataset.qstep = String(def.step);
+      btn.className = `quest-stone-btn ${isCurrent ? 'current' : isDone ? 'done' : stepUnlocked ? 'open' : 'locked'}`;
+
+      const starsTxt = isDone ? '⭐'.repeat(stars) + '☆'.repeat(3 - stars) : '';
+      let rightTag = '';
+      if (!stepUnlocked) {
+        rightTag = '<span>🔒 잠김</span>';
+      } else if (isCurrent) {
+        rightTag = '<span class="quest-tag-now">👉 지금 도전!</span>';
+      } else if (isDone && stars < 3) {
+        rightTag = '<span class="quest-tag-retry">⭐3개 도전!</span>';
+      } else if (isDone) {
+        rightTag = '<span>완벽해요!</span>';
+      }
+
+      btn.innerHTML = `
+        <span class="quest-stone-circle">${stepUnlocked ? def.icon : '🔒'}</span>
+        <div class="quest-stone-info">
+          <div class="quest-stone-title">${def.step}단계 · ${t.dan}단 ${def.label}</div>
+          <div class="quest-stone-meta">
+            ${isDone ? `<span class="quest-stone-stars">${starsTxt}</span>` : `<span>${def.short}</span>`}
+            ${rightTag}
+          </div>
+        </div>
+      `;
+
+      btn.addEventListener('click', () => {
+        if (!stepUnlocked) {
+          playWrong(progress.settings.sfx);
+          return;
+        }
+        playTap(progress.settings.sfx);
+        launchQuestStep(t.dan, def.step);
+      });
+
+      row.appendChild(btn);
+      pathWrap.appendChild(row);
+    });
+
+    block.appendChild(pathWrap);
+    el.questMapContainer.appendChild(block);
+  });
+}
+
 function renderHome() {
-  const totalStars = Object.values(progress.starsByDan).reduce((a, b) => a + (Number(b) || 0), 0);
+  const totalStars = getTotalStars();
   el.totalStars.textContent = String(totalStars);
   el.totalCandies.textContent = String(progress.candies);
   el.petCount.textContent = String(progress.rescuedPets.length);
   updateAudioButtons();
+
+  if (el.tabHomeQuest) el.tabHomeQuest.classList.toggle('active', selectedHomeTab === 'quest');
+  if (el.tabHomeFree) el.tabHomeFree.classList.toggle('active', selectedHomeTab === 'free');
+  if (el.homeQuestPanel) el.homeQuestPanel.style.display = selectedHomeTab === 'quest' ? 'flex' : 'none';
+  if (el.homeFreePanel) el.homeFreePanel.style.display = selectedHomeTab === 'free' ? 'block' : 'none';
+
+  renderQuestMap();
 
   el.tabJump.classList.toggle('active', selectedHomeMode === 'jump');
   el.tabBattle.classList.toggle('active', selectedHomeMode === 'battle');
 
   el.islandGrid.innerHTML = '';
   TABLES.forEach((t) => {
-    const stars = progress.starsByDan[t.dan] || 0;
+    const stars = Math.max(progress.starsByDan[t.dan] || 0, progress.questStars?.[`${t.dan}_4`] || 0);
     const rescued = progress.rescuedPets.includes(t.dan);
 
     const card = document.createElement('button');
@@ -457,6 +718,7 @@ function renderHome() {
 
     card.addEventListener('click', () => {
       playTap(progress.settings.sfx);
+      activeQuestContext = null;
       startTableSession(t.dan, selectedHomeMode);
     });
 
@@ -497,7 +759,27 @@ function shuffle(arr) {
   return copy;
 }
 
-function startTableSession(dan, mode) {
+function updatePlayStarBar() {
+  if (!session) return;
+  const th = session.starThresholds || STAR_THRESHOLDS.battle;
+  const stars = calcTimeStars(session.elapsedSec, th.s3, th.s2);
+  if (el.playElapsed) el.playElapsed.textContent = formatElapsedShort(session.elapsedSec);
+  if (el.playLiveStars) el.playLiveStars.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+  if (el.playTargetLabel) el.playTargetLabel.textContent = `목표 ${th.s3}초`;
+}
+
+function startPlayClock() {
+  if (!session) return;
+  if (session.clockTimerId) clearInterval(session.clockTimerId);
+  updatePlayStarBar();
+  session.clockTimerId = setInterval(() => {
+    if (!session || document.hidden) return;
+    session.elapsedSec += 1;
+    updatePlayStarBar();
+  }, 1000);
+}
+
+function startTableSession(dan, mode, questCtx = null) {
   clearSessionTimers();
   const bs = mode === 'jump'
     ? [1, 2, 3, 4, 5, 6, 7, 8, 9]
@@ -514,6 +796,10 @@ function startTableSession(dan, mode) {
   session = {
     mode, // 'jump' | 'battle' | 'mix'
     dan,
+    questCtx,
+    starThresholds: STAR_THRESHOLDS[mode] || STAR_THRESHOLDS.battle,
+    elapsedSec: 0,
+    clockTimerId: null,
     queue,
     initialTotal: queue.length,
     completedUnique: 0,
@@ -531,11 +817,13 @@ function startTableSession(dan, mode) {
   };
 
   showView('play');
+  startPlayClock();
   renderCurrentQuestion();
 }
 
 function startMixSession() {
   clearSessionTimers();
+  activeQuestContext = null;
   const dans = [...selectedMixDans].sort((a, b) => a - b);
   const pool = [];
   for (const d of dans) {
@@ -558,6 +846,10 @@ function startMixSession() {
   session = {
     mode: 'mix',
     dan: null,
+    questCtx: null,
+    starThresholds: STAR_THRESHOLDS.mix,
+    elapsedSec: 0,
+    clockTimerId: null,
     queue: picked,
     initialTotal: picked.length,
     completedUnique: 0,
@@ -575,6 +867,7 @@ function startMixSession() {
   };
 
   showView('play');
+  startPlayClock();
   renderCurrentQuestion();
 }
 
@@ -849,6 +1142,7 @@ function handleAnswer(value, clickedBtn = null) {
 
 function finishSession() {
   if (!session) return;
+  clearSessionTimers();
   const finished = session;
   session = null;
   el.stageCard.classList.remove('fever');
@@ -856,23 +1150,19 @@ function finishSession() {
   playFanfare(progress.settings.sfx);
   spawnConfetti();
 
-  let stars = 3;
-  if (finished.mistakes >= 4) stars = 1;
-  else if (finished.mistakes >= 2) stars = 2;
+  const th = finished.starThresholds || STAR_THRESHOLDS.battle;
+  const stars = calcTimeStars(finished.elapsedSec || 0, th.s3, th.s2);
+  const banner = getTimeStarBannerData(finished.elapsedSec || 0, stars, th);
 
   let isNewPet = false;
   const info = finished.dan ? TABLE_MAP[finished.dan] : TABLES[0];
 
-  if (finished.mode === 'battle' && finished.dan) {
-    const prevStars = progress.starsByDan[finished.dan] || 0;
-    if (stars > prevStars) {
-      progress.starsByDan[finished.dan] = stars;
-    }
-    if (!progress.rescuedPets.includes(finished.dan)) {
-      progress.rescuedPets.push(finished.dan);
-      isNewPet = true;
-    }
-    persistProgress();
+  if (finished.questCtx) {
+    isNewPet = recordQuestStars(finished.questCtx.dan, finished.questCtx.step, stars);
+  } else if (finished.mode === 'battle' && finished.dan) {
+    isNewPet = recordQuestStars(finished.dan, 4, stars);
+  } else if (finished.mode === 'jump' && finished.dan) {
+    recordQuestStars(finished.dan, 2, stars);
   } else if (finished.mode === 'mix') {
     const score = finished.firstTryCorrect * 10;
     if (score > (progress.mixBestScore || 0)) {
@@ -894,6 +1184,10 @@ function finishSession() {
   el.resultNewBadge.style.display = isNewPet ? 'inline-block' : 'none';
   el.resultPetEmoji.innerHTML = finished.dan ? renderPetImg(info) : '<span style="font-size:4rem;">🏆</span>';
   el.resultStars.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+  if (el.resultTimeBanner) {
+    el.resultTimeBanner.className = `result-time-banner ${banner.tier}`;
+    el.resultTimeBanner.textContent = banner.text;
+  }
 
   if (finished.mode === 'jump') {
     el.resultTitle.textContent = `${finished.dan}단 점프 놀이 완료!`;
@@ -906,6 +1200,7 @@ function finishSession() {
     el.resultCheer.textContent = '여러 단을 섞어도 척척 풀어내는구나!';
   }
 
+  if (el.resultTime) el.resultTime.textContent = `${finished.elapsedSec || 0}초`;
   el.resultScore.textContent = `${finished.firstTryCorrect} / ${finished.initialTotal}`;
   el.resultCombo.textContent = `🔥 ${finished.maxCombo}`;
   el.resultCandies.innerHTML = `${HACHI_IMG} +${finished.earnedCandies}`;
@@ -923,7 +1218,27 @@ function finishSession() {
     el.resultReviewBox.style.display = 'none';
   }
 
-  if (finished.dan) {
+  if (finished.questCtx) {
+    const { dan, step } = finished.questCtx;
+    if (step < 4) {
+      el.btnResultNext.style.display = 'inline-flex';
+      el.btnResultNext.textContent = step === 2 ? '➡️ 3단계: 짝꿍 게임!' : '➡️ 4단계: 보스 구출!';
+      el.btnResultNext.onclick = () => {
+        playTap(progress.settings.sfx);
+        launchQuestStep(dan, step + 1);
+      };
+    } else if (dan < 9) {
+      const nextTable = TABLE_MAP[dan + 1];
+      el.btnResultNext.style.display = 'inline-flex';
+      el.btnResultNext.textContent = `➡️ ${nextTable.dan}단 탐험 출발!`;
+      el.btnResultNext.onclick = () => {
+        playTap(progress.settings.sfx);
+        launchQuestStep(nextTable.dan, 1);
+      };
+    } else {
+      el.btnResultNext.style.display = 'none';
+    }
+  } else if (finished.dan) {
     const idx = TABLES.findIndex((t) => t.dan === finished.dan);
     const nextTable = TABLES[idx + 1];
     if (nextTable) {
@@ -940,14 +1255,17 @@ function finishSession() {
     el.btnResultNext.style.display = 'none';
   }
 
-  document.getElementById('btn-result-retry').onclick = () => {
-    playTap(progress.settings.sfx);
-    if (finished.mode === 'mix') {
-      startMixSession();
-    } else {
-      startTableSession(finished.dan, finished.mode);
-    }
-  };
+  if (el.btnResultRetry) {
+    el.btnResultRetry.textContent = stars < 3 ? '🔄 별 3개 다시 도전!' : '🔄 다시 하기';
+    el.btnResultRetry.onclick = () => {
+      playTap(progress.settings.sfx);
+      if (finished.mode === 'mix') {
+        startMixSession();
+      } else {
+        startTableSession(finished.dan, finished.mode, finished.questCtx);
+      }
+    };
+  }
 
   showView('result');
 }
@@ -1143,6 +1461,22 @@ el.btnToggleVoice.addEventListener('click', () => {
     stopKoreanSpeech();
   }
 });
+
+if (el.tabHomeQuest) {
+  el.tabHomeQuest.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    selectedHomeTab = 'quest';
+    renderHome();
+  });
+}
+
+if (el.tabHomeFree) {
+  el.tabHomeFree.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    selectedHomeTab = 'free';
+    renderHome();
+  });
+}
 
 el.tabJump.addEventListener('click', () => {
   playTap(progress.settings.sfx);
@@ -1461,11 +1795,11 @@ function showSongBlankChoices() {
 function finishSongLoop() {
   stopSong(false);
   progress.candies += 5;
-  persistProgress();
+  recordQuestStars(songState.dan, 1, 3);
   playFanfare(progress.settings.sfx);
   spawnConfetti(['🎵', '🎶', 'HACHI', '🎉', '⭐']);
   el.songCandies.textContent = String(progress.candies);
-  el.songStatusMsg.innerHTML = `🎉 ${songState.dan}단 완창 보너스 +${HACHI_IMG}5! 한 번 더 불러볼까?`;
+  el.songStatusMsg.innerHTML = `🎉 ${songState.dan}단 완창 별 ⭐⭐⭐ 획득! (+${HACHI_IMG}5) 다음 단계에 도전해 봐!`;
   songState.verseIndex = 0;
   songState.beatIndex = 0;
   el.btnSongPlay.textContent = '▶️ 다시 부르기!';
@@ -1800,6 +2134,7 @@ function renderMagicUI() {
 
 document.getElementById('btn-open-song').addEventListener('click', () => {
   playTap(progress.settings.sfx);
+  activeQuestContext = null;
   songState.verseIndex = 0;
   songState.beatIndex = 0;
   renderSongUI();
@@ -1875,7 +2210,12 @@ el.btnSongPlay.addEventListener('click', () => {
 document.getElementById('btn-song-to-game').addEventListener('click', () => {
   playTap(progress.settings.sfx);
   stopSong(false);
-  startTableSession(songState.dan, 'jump');
+  if (activeQuestContext && activeQuestContext.step === 1 && activeQuestContext.dan === songState.dan) {
+    launchQuestStep(songState.dan, 2);
+  } else {
+    activeQuestContext = null;
+    startTableSession(songState.dan, 'jump');
+  }
 });
 
 const guideModal = document.getElementById('guide-modal');
@@ -3831,6 +4171,7 @@ const matchState = {
   combo: 0,
   earnedCandies: 0,
   elapsed: 0,
+  questCtx: null,
   timerId: null,
   actionTimerId: null
 };
@@ -3846,9 +4187,13 @@ const matchEl = {
   time: document.getElementById('match-time'),
   status: document.getElementById('match-status'),
   grid: document.getElementById('match-grid'),
+  resStars: document.getElementById('match-res-stars'),
+  resTimeBanner: document.getElementById('match-res-time-banner'),
   resTime: document.getElementById('match-res-time'),
   resTries: document.getElementById('match-res-tries'),
-  resCandies: document.getElementById('match-res-candies')
+  resCandies: document.getElementById('match-res-candies'),
+  btnNextQuest: document.getElementById('btn-match-next-quest'),
+  btnRetry: document.getElementById('btn-match-retry')
 };
 
 function stopMatchGame() {
@@ -4040,10 +4385,18 @@ function handleMatchCardTap(idx) {
 
 function finishMatchGame() {
   stopMatchGame();
+  const th = matchState.pairs >= 6 ? STAR_THRESHOLDS.match6 : STAR_THRESHOLDS.match4;
+  const stars = calcTimeStars(matchState.elapsed || 0, th.s3, th.s2);
+  const banner = getTimeStarBannerData(matchState.elapsed || 0, stars, th);
+
   progress.matchBestCleared = (progress.matchBestCleared || 0) + 1;
   progress.candies += 5;
   matchState.earnedCandies += 5;
-  persistProgress();
+  if (matchState.questCtx) {
+    recordQuestStars(matchState.questCtx.dan, matchState.questCtx.step, stars);
+  } else {
+    persistProgress();
+  }
 
   playFanfare(progress.settings.sfx);
   spawnConfetti(['🃏', '🎉', 'HACHI', '⭐']);
@@ -4051,13 +4404,36 @@ function finishMatchGame() {
   matchEl.bestLabel.textContent = String(progress.matchBestCleared);
   matchEl.play.style.display = 'none';
   matchEl.result.style.display = 'block';
+  if (matchEl.resStars) matchEl.resStars.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+  if (matchEl.resTimeBanner) {
+    matchEl.resTimeBanner.className = `result-time-banner ${banner.tier}`;
+    matchEl.resTimeBanner.textContent = banner.text;
+  }
   matchEl.resTime.textContent = `${matchState.elapsed}초`;
   matchEl.resTries.textContent = `${matchState.tries}번`;
   matchEl.resCandies.innerHTML = `${HACHI_IMG} +${matchState.earnedCandies}`;
+
+  if (matchEl.btnRetry) {
+    matchEl.btnRetry.textContent = stars < 3 ? '🔄 별 3개 다시 도전!' : '🔄 다음 판 도전!';
+  }
+  if (matchEl.btnNextQuest) {
+    if (matchState.questCtx) {
+      matchEl.btnNextQuest.style.display = 'inline-flex';
+      matchEl.btnNextQuest.textContent = `➡️ 4단계: ${matchState.questCtx.dan}단 보스 구출!`;
+      const qDan = matchState.questCtx.dan;
+      matchEl.btnNextQuest.onclick = () => {
+        playTap(progress.settings.sfx);
+        launchQuestStep(qDan, 4);
+      };
+    } else {
+      matchEl.btnNextQuest.style.display = 'none';
+    }
+  }
 }
 
-function startMatchGame() {
+function startMatchGame(questCtx = null) {
   stopMatchGame();
+  matchState.questCtx = questCtx;
   const pairs = generateUniquePairs([...matchState.dans], matchState.pairs);
   const deck = [];
   pairs.forEach((p, idx) => {
@@ -4099,6 +4475,7 @@ function startMatchGame() {
 
 document.getElementById('btn-open-match').addEventListener('click', () => {
   playTap(progress.settings.sfx);
+  matchState.questCtx = null;
   renderMatchSetup();
   showView('match');
 });
@@ -4132,7 +4509,7 @@ document.getElementById('btn-match-start').addEventListener('click', () => {
 
 document.getElementById('btn-match-retry').addEventListener('click', () => {
   playTap(progress.settings.sfx);
-  startMatchGame();
+  startMatchGame(matchState.questCtx);
 });
 
 document.getElementById('btn-match-setup').addEventListener('click', () => {

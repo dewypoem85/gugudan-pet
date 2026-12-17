@@ -2981,3 +2981,308 @@ button:active {
   opacity: 0.32;
   pointer-events: none;
 }
+
+/* HYBRID QUEST MAP & TIME-BASED 3-STAR UI */
+.home-hub-switch {
+  margin-bottom: 10px;
+}
+
+.home-quest-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quest-summary-card {
+  background: #FFFFFF;
+  border: 2px solid var(--border-soft);
+  border-radius: 16px;
+  padding: 9px 12px;
+  box-shadow: 0 3px 0 rgba(215, 185, 148, 0.25);
+}
+
+.quest-summary-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.quest-tip {
+  font-size: 0.76rem;
+  color: #D97706;
+  background: #FEF3C7;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.quest-map-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+
+.quest-island-block {
+  border: 2.5px solid var(--border-soft);
+  border-radius: 22px;
+  padding: 12px 10px 14px;
+  box-shadow: 0 5px 0 rgba(215, 185, 148, 0.28);
+}
+
+.quest-island-block.locked {
+  background: #F8FAFC !important;
+  border-style: dashed;
+  border-color: #CBD5E1;
+  box-shadow: none;
+  padding: 10px 12px;
+}
+
+.quest-island-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.quest-island-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.quest-island-icon {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.quest-island-block.locked .quest-island-icon {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.quest-island-title {
+  font-size: 1rem;
+  color: var(--text-main);
+  line-height: 1.15;
+}
+
+.quest-island-sub {
+  font-size: 0.76rem;
+  color: var(--text-sub);
+  margin-top: 2px;
+}
+
+.quest-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.quest-skip-btn {
+  background: #FEF3C7;
+  border: 1.5px solid #F59E0B;
+  color: #92400E;
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: 0 2px 0 #D97706;
+}
+
+.quest-steps-path {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.quest-steps-path::before {
+  content: "";
+  position: absolute;
+  top: 22px;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 3px dashed rgba(148, 163, 184, 0.55);
+  z-index: 0;
+}
+
+.quest-step-row {
+  position: relative;
+  display: flex;
+  z-index: 1;
+}
+
+.quest-step-row.pos-0 { justify-content: center; }
+.quest-step-row.pos-1 { justify-content: flex-start; padding-left: 12px; }
+.quest-step-row.pos-2 { justify-content: flex-end; padding-right: 12px; }
+.quest-step-row.pos-3 { justify-content: center; }
+
+.quest-stone-btn {
+  width: 82%;
+  max-width: 264px;
+  background: #FFFFFF;
+  border: 2.5px solid var(--border-soft);
+  border-radius: 20px;
+  padding: 8px 11px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  box-shadow: 0 5px 0 #DFC6A6;
+}
+
+.quest-stone-btn.done {
+  border-color: #22C55E;
+  box-shadow: 0 5px 0 #16A34A;
+}
+
+.quest-stone-btn.current {
+  border-color: #FF8A4C;
+  box-shadow: 0 5px 0 #E06626, 0 0 0 4px rgba(255, 138, 76, 0.22);
+}
+
+.quest-stone-btn.locked {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: #CBD5E1;
+  box-shadow: 0 3px 0 #CBD5E1;
+  opacity: 0.72;
+}
+
+.quest-stone-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+  background: #FFF7ED;
+  border: 2px solid #FDBA74;
+}
+
+.quest-stone-btn.done .quest-stone-circle {
+  background: #DCFCE7;
+  border-color: #4ADE80;
+}
+
+.quest-stone-btn.current .quest-stone-circle {
+  background: #FF8A4C;
+  border-color: #FFFFFF;
+  color: #FFFFFF;
+  animation: questFloat 1.6s ease-in-out infinite;
+}
+
+.quest-stone-btn.locked .quest-stone-circle {
+  background: #E2E8F0;
+  border-color: #CBD5E1;
+}
+
+@keyframes questFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.quest-stone-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.quest-stone-title {
+  font-size: 0.92rem;
+  color: var(--text-main);
+  line-height: 1.15;
+}
+
+.quest-stone-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 0.75rem;
+  color: var(--text-sub);
+}
+
+.quest-stone-stars {
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+}
+
+.quest-tag-now {
+  color: #EA580C;
+  font-weight: 700;
+}
+
+.quest-tag-retry {
+  color: #D97706;
+  font-weight: 700;
+}
+
+/* LIVE PLAY STAR-TIMER BAR */
+.play-star-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #FFFFFF;
+  border: 2px solid var(--border-soft);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.84rem;
+  flex-shrink: 0;
+}
+
+.play-timer-pill {
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.play-live-stars {
+  font-size: 1rem;
+  letter-spacing: 2px;
+}
+
+.play-target-label {
+  font-size: 0.76rem;
+  color: var(--text-sub);
+  background: #FEF3C7;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.result-time-banner {
+  margin: 4px 0 8px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  font-size: 0.84rem;
+  display: inline-block;
+}
+
+.result-time-banner.tier-3 {
+  background: #DCFCE7;
+  color: #15803D;
+  border: 1.5px solid #86EFAC;
+}
+
+.result-time-banner.tier-2 {
+  background: #FEF3C7;
+  color: #B45309;
+  border: 1.5px solid #FCD34D;
+}
+
+.result-time-banner.tier-1 {
+  background: #E0F2FE;
+  color: #0369A1;
+  border: 1.5px solid #7DD3FC;
+}

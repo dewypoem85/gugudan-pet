@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=31" />
+  <link rel="stylesheet" href="./styles.css?v=32" />
 </head>
 <body>
   <div class="app-shell">
@@ -179,6 +179,33 @@
         <button id="btn-open-guide" class="icon-pill-btn" type="button" style="font-size: 0.8rem; padding: 4px 9px;">❓ 가이드</button>
       </header>
 
+      <div class="mode-switch-card home-hub-switch">
+        <div class="mode-tabs" role="tablist" aria-label="구구단 학습 방식">
+          <button id="tab-home-quest" class="mode-tab active" type="button">
+            <span>🗺️ 탐험 코스</span>
+            <small>단계별 징검다리 도전!</small>
+          </button>
+          <button id="tab-home-free" class="mode-tab" type="button">
+            <span>🎮 자유 놀이</span>
+            <small>원하는 단·게임 마음껏!</small>
+          </button>
+        </div>
+      </div>
+
+      <div id="home-quest-panel" class="home-quest-panel">
+        <div class="quest-summary-card">
+          <div class="quest-summary-top">
+            <span>⭐ 모은 별 <strong><span id="quest-stars-count">0</span> / 108</strong></span>
+            <span class="quest-tip">⏱️ 목표 시간 내 클리어 시 ⭐⭐⭐!</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="quest-stars-fill" class="progress-fill"></div>
+          </div>
+        </div>
+        <div id="quest-map-container" class="quest-map-container"></div>
+      </div>
+
+      <div id="home-free-panel" style="display: none;">
       <div class="home-top-actions">
         <button id="btn-open-mix" class="btn-chunky purple" type="button">🎲 섞어 풀기</button>
         <button id="btn-open-collection" class="btn-chunky secondary" type="button">
@@ -220,6 +247,7 @@
         <span>🏝️ 구구단 섬을 골라봐!</span>
       </div>
       <div id="island-grid" class="island-grid"></div>
+      </div>
     </section>
 
     <!-- 2. MIX SETUP VIEW -->
@@ -260,6 +288,12 @@
 
       <div class="progress-track" aria-hidden="true">
         <div id="play-progress-fill" class="progress-fill"></div>
+      </div>
+
+      <div id="play-star-bar" class="play-star-bar">
+        <span class="play-timer-pill">⏱️ <strong id="play-elapsed">0:00</strong></span>
+        <span id="play-live-stars" class="play-live-stars" aria-label="현재 별 등급">⭐⭐⭐</span>
+        <span id="play-target-label" class="play-target-label">목표 45초</span>
       </div>
 
       <div id="stage-card" class="stage-card">
@@ -317,6 +351,7 @@
         <div id="result-new-badge" class="new-pet-badge" style="display:none;">🎉 새 친구 구출 성공!</div>
         <div id="result-pet-emoji" class="result-pet-emoji">🐰</div>
         <div id="result-stars" class="result-stars">⭐⭐⭐</div>
+        <div id="result-time-banner" class="result-time-banner"></div>
         <h2 id="result-title" style="margin: 0 0 4px;">2단 클리어!</h2>
         <p id="result-cheer" style="margin: 0; color: var(--text-sub);"></p>
 
@@ -325,7 +360,11 @@
           <div id="chest-msg" class="chest-msg">보물상자를 3번 톡톡 눌러 열어봐! (0/3)</div>
         </div>
 
-        <div class="stats-row stats-row-3">
+        <div class="stats-row">
+          <div class="stat-box">
+            <span>⏱️ 걸린 시간</span>
+            <strong id="result-time">0초</strong>
+          </div>
           <div class="stat-box">
             <span>맞힌 문제</span>
             <strong id="result-score">9 / 9</strong>
@@ -895,6 +934,8 @@
       <div id="match-result" style="display: none;">
         <div class="result-card">
           <div style="font-size: 3rem;">🃏✨</div>
+          <div id="match-res-stars" class="result-stars" style="margin: 2px 0;">⭐⭐⭐</div>
+          <div id="match-res-time-banner" class="result-time-banner"></div>
           <h2 style="margin: 4px 0;">짝꿍 찾기 클리어!</h2>
           <p style="margin: 0; color: var(--text-sub);">식과 답을 한눈에 연결하는 실력이 대단해!</p>
           <div class="stats-row stats-row-3">
@@ -904,7 +945,8 @@
           </div>
         </div>
         <div class="result-actions">
-          <button id="btn-match-retry" class="btn-chunky purple" type="button">🔄 다음 판 도전!</button>
+          <button id="btn-match-next-quest" class="btn-chunky green" type="button" style="display: none;">➡️ 다음 단계로!</button>
+          <button id="btn-match-retry" class="btn-chunky purple" type="button">🔄 다시 도전!</button>
           <button id="btn-match-setup" class="btn-chunky cream" type="button">⚙️ 설정 바꾸기</button>
         </div>
       </div>
@@ -1062,6 +1104,6 @@
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=31"></script>
+  <script type="module" src="./app.js?v=32"></script>
 </body>
 </html>

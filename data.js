@@ -239,10 +239,25 @@ export function generateChoices(dan, b) {
   return all;
 }
 
+export const STAR_THRESHOLDS = {
+  jump: { s3: 50, s2: 85 },
+  battle: { s3: 45, s2: 75 },
+  mix: { s3: 55, s2: 90 },
+  match4: { s3: 35, s2: 60 },
+  match6: { s3: 55, s2: 90 }
+};
+
+export function calcTimeStars(elapsedSec, threeStarMaxSec, twoStarMaxSec) {
+  if (elapsedSec <= threeStarMaxSec) return 3;
+  if (elapsedSec <= twoStarMaxSec) return 2;
+  return 1;
+}
+
 export const STORAGE_KEY = 'gugudan_pet_explorer_v1';
 
 const DEFAULT_PROGRESS = {
   starsByDan: {},
+  questStars: {},
   rescuedPets: [],
   totalStars: 0,
   mixBestScore: 0,
@@ -275,9 +290,19 @@ export function loadProgress() {
     const owned = Array.isArray(parsed.ownedAccessories)
       ? [...new Set(['none', ...parsed.ownedAccessories])]
       : ['none'];
+    const starsByDan = { ...(parsed.starsByDan || {}) };
+    const rescuedPets = Array.isArray(parsed.rescuedPets) ? [...new Set(parsed.rescuedPets)] : [];
+    const questStars = { ...(parsed.questStars || {}) };
+    for (let d = 1; d <= 9; d++) {
+      const legacy = Number(starsByDan[d]) || 0;
+      if (legacy > 0 || rescuedPets.includes(d)) {
+        questStars[`${d}_4`] = Math.max(questStars[`${d}_4`] || 0, Math.max(1, legacy));
+      }
+    }
     return {
-      starsByDan: { ...(parsed.starsByDan || {}) },
-      rescuedPets: Array.isArray(parsed.rescuedPets) ? [...new Set(parsed.rescuedPets)] : [],
+      starsByDan,
+      questStars,
+      rescuedPets,
       totalStars: Number(parsed.totalStars) || 0,
       mixBestScore: Number(parsed.mixBestScore) || 0,
       balloonBestScore: Number(parsed.balloonBestScore) || 0,
@@ -307,7 +332,11 @@ export function loadProgress() {
 
 export function saveProgress(state) {
   try {
-    const totalStars = Object.values(state.starsByDan || {}).reduce((acc, s) => acc + (Number(s) || 0), 0);
+    const questEntries = Object.values(state.questStars || {});
+    const totalStars =
+      questEntries.length > 0
+        ? questEntries.reduce((acc, s) => acc + (Number(s) || 0), 0)
+        : Object.values(state.starsByDan || {}).reduce((acc, s) => acc + (Number(s) || 0), 0);
     const payload = {
       ...state,
       totalStars
