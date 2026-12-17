@@ -621,10 +621,10 @@ function renderQuestMap() {
     pathWrap.className = 'quest-steps-path';
 
     QUEST_STEP_DEFS.forEach((def, idx) => {
-      const stepUnlocked = isQuestStepUnlocked(t.dan, def.step);
       const stars = progress.questStars?.[`${t.dan}_${def.step}`] || 0;
-      const isCurrent = t.dan === frontierDan && def.step === frontierStep;
       const isDone = stars > 0;
+      const stepUnlocked = isQuestStepUnlocked(t.dan, def.step) || isDone;
+      const isCurrent = t.dan === frontierDan && def.step === frontierStep;
 
       const row = document.createElement('div');
       row.className = `quest-step-row pos-${idx}`;
