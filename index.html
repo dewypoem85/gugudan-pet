@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=37" />
+  <link rel="stylesheet" href="./styles.css?v=38" />
 </head>
 <body>
   <div class="app-shell">
@@ -57,6 +57,26 @@
         </button>
         <button id="btn-guide-home" class="btn-chunky cream" type="button" style="width: 100%; padding: 10px; font-size: 0.95rem;">
           🏝️ 바로 섬 지도 보기
+        </button>
+      </div>
+    </div>
+
+    <!-- GRAND DAN-CLEAR CELEBRATION MODAL -->
+    <div id="dan-clear-modal" class="guide-overlay" role="dialog" aria-modal="true" aria-labelledby="dan-clear-title">
+      <div class="dan-clear-card">
+        <div class="dan-clear-crown">🏆👑✨</div>
+        <h2 id="dan-clear-title" style="margin: 4px 0; color: #B45309;">1단 완전 정복!</h2>
+        <p id="dan-clear-sub" style="margin: 0 0 8px; font-size: 0.9rem; color: var(--text-sub);">
+          4개의 징검다리를 모두 건넜어! 정말 대단해!
+        </p>
+        <div id="dan-clear-duo" class="dan-clear-duo"></div>
+        <div id="dan-clear-badges" class="dan-clear-badges"></div>
+        <div class="dan-clear-reward-box">
+          <button id="btn-dan-clear-chest" class="dan-clear-chest-btn" type="button" aria-label="대왕 보물상자 열기">🎁</button>
+          <div id="dan-clear-reward-msg" class="dan-clear-reward-msg">대왕 보물상자를 톡! 눌러 하치와레 +20 보상을 받아봐!</div>
+        </div>
+        <button id="btn-dan-clear-next" class="btn-chunky green" type="button" style="width: 100%; padding: 14px; margin-top: 10px;">
+          ➡️ 다음 (2단 징검다리 시작!)
         </button>
       </div>
     </div>
@@ -202,6 +222,7 @@
             <div id="quest-stars-fill" class="progress-fill"></div>
           </div>
         </div>
+        <div id="quest-unlock-banner" class="quest-unlock-banner" style="display: none;"></div>
         <div id="quest-map-container" class="quest-map-container"></div>
       </div>
 
@@ -1191,6 +1212,6 @@
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=37"></script>
+  <script type="module" src="./app.js?v=38"></script>
 </body>
 </html>

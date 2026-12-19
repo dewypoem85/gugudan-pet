@@ -3737,3 +3737,133 @@ button:active {
   height: 64px;
   object-fit: contain;
 }
+
+/* GRAND DAN-CLEAR CELEBRATION MODAL & NEXT-DAN SPOTLIGHT */
+.dan-clear-card {
+  width: 100%;
+  max-width: 348px;
+  background: linear-gradient(180deg, #FFFBEB 0%, #FFFFFF 45%, #FFF7ED 100%);
+  border: 4px solid #F59E0B;
+  border-radius: 28px;
+  padding: 18px 16px 16px;
+  text-align: center;
+  box-shadow: 0 12px 30px rgba(180, 83, 9, 0.28), 0 0 0 4px rgba(253, 224, 71, 0.35);
+  animation: danClearPop 0.42s cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+@keyframes danClearPop {
+  0% { transform: scale(0.72) translateY(18px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.dan-clear-crown {
+  font-size: 2.3rem;
+  line-height: 1.1;
+  animation: walkerBounce 1.25s ease-in-out infinite;
+}
+
+.dan-clear-duo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.dan-clear-duo img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  animation: happyJump 0.9s ease-in-out infinite alternate;
+}
+
+.dan-clear-duo img:last-child {
+  animation-delay: 0.22s;
+}
+
+@keyframes happyJump {
+  0% { transform: translateY(0) scale(1); }
+  100% { transform: translateY(-9px) scale(1.06); }
+}
+
+.dan-clear-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin: 6px 0 10px;
+}
+
+.dan-clear-badge {
+  background: #DCFCE7;
+  border: 1.5px solid #4ADE80;
+  color: #15803D;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.dan-clear-badge.total {
+  background: #FEF3C7;
+  border-color: #F59E0B;
+  color: #B45309;
+}
+
+.dan-clear-reward-box {
+  background: #FEF9C3;
+  border: 2.5px dashed #F59E0B;
+  border-radius: 18px;
+  padding: 10px 12px;
+}
+
+.dan-clear-chest-btn {
+  background: transparent;
+  font-size: 3.4rem;
+  line-height: 1.1;
+  padding: 2px 10px;
+  animation: chestWobble 1.15s ease-in-out infinite;
+}
+
+.dan-clear-chest-btn.opened {
+  animation: none;
+  transform: scale(1.12);
+}
+
+.dan-clear-reward-msg {
+  font-size: 0.85rem;
+  color: #92400E;
+  margin-top: 2px;
+}
+
+.quest-unlock-banner {
+  background: linear-gradient(90deg, #FEF3C7 0%, #DCFCE7 100%);
+  border: 2px solid #F59E0B;
+  color: #92400E;
+  border-radius: 16px;
+  padding: 9px 12px;
+  font-size: 0.86rem;
+  text-align: center;
+  box-shadow: 0 3px 0 rgba(245, 158, 11, 0.28);
+  animation: danClearPop 0.35s ease;
+}
+
+.quest-island-block.just-unlocked {
+  border-color: #F59E0B;
+  animation: islandSpotlight 0.9s ease-in-out 3;
+}
+
+@keyframes islandSpotlight {
+  0%, 100% { box-shadow: 0 5px 0 rgba(215, 185, 148, 0.28), 0 0 0 0 rgba(245, 158, 11, 0); }
+  50% { box-shadow: 0 5px 0 rgba(245, 158, 11, 0.45), 0 0 0 6px rgba(251, 191, 36, 0.55); }
+}
+
+.dan-master-pill {
+  background: #FEF08A;
+  border: 1.5px solid #CA8A04;
+  color: #713F12;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}

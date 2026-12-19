@@ -258,6 +258,7 @@ export const STORAGE_KEY = 'gugudan_pet_explorer_v1';
 const DEFAULT_PROGRESS = {
   starsByDan: {},
   questStars: {},
+  clearedDanRewards: [],
   rescuedPets: [],
   totalStars: 0,
   mixBestScore: 0,
@@ -292,6 +293,9 @@ export function loadProgress() {
       : ['none'];
     const starsByDan = { ...(parsed.starsByDan || {}) };
     const rescuedPets = Array.isArray(parsed.rescuedPets) ? [...new Set(parsed.rescuedPets)] : [];
+    const clearedDanRewards = Array.isArray(parsed.clearedDanRewards)
+      ? [...new Set(parsed.clearedDanRewards)]
+      : [];
     const questStars = { ...(parsed.questStars || {}) };
     for (let d = 1; d <= 9; d++) {
       const legacy = Number(starsByDan[d]) || 0;
@@ -302,6 +306,7 @@ export function loadProgress() {
     return {
       starsByDan,
       questStars,
+      clearedDanRewards,
       rescuedPets,
       totalStars: Number(parsed.totalStars) || 0,
       mixBestScore: Number(parsed.mixBestScore) || 0,

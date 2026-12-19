@@ -338,6 +338,152 @@ function isQuestStepUnlocked(dan, step) {
   return (progress.questStars?.[`${dan}_${step - 1}`] || 0) >= 1;
 }
 
+function isDanAllFourCleared(dan) {
+  return [1, 2, 3, 4].every((s) => (progress.questStars?.[`${dan}_${s}`] || 0) >= 1);
+}
+
+const danClearState = { dan: null, rewardClaimed: false };
+let questUnlockBannerTimer = null;
+
+function openDanClearModal(dan) {
+  const modal = document.getElementById('dan-clear-modal');
+  if (!modal) return;
+  const pet = TABLE_MAP[dan] || TABLES[0];
+  const danStars = [1, 2, 3, 4].reduce((sum, s) => sum + (progress.questStars?.[`${dan}_${s}`] || 0), 0);
+
+  danClearState.dan = dan;
+  danClearState.rewardClaimed = false;
+
+  const titleEl = document.getElementById('dan-clear-title');
+  const subEl = document.getElementById('dan-clear-sub');
+  const duoEl = document.getElementById('dan-clear-duo');
+  const badgesEl = document.getElementById('dan-clear-badges');
+  const chestBtn = document.getElementById('btn-dan-clear-chest');
+  const rewardMsg = document.getElementById('dan-clear-reward-msg');
+  const nextBtn = document.getElementById('btn-dan-clear-next');
+
+  if (titleEl) titleEl.textContent = `🎉 ${dan}단 완전 정복!`;
+  if (subEl) subEl.textContent = `${pet.islandName}의 4개 징검다리를 모두 건넜어! 정말 대단해!`;
+  if (duoEl) {
+    duoEl.innerHTML = `<img src="./icons/hachiware.svg" alt="하치와레" /><span style="font-size:1.5rem;">🎉</span><img src="${pet.petIcon}" alt="${pet.petName}" />`;
+  }
+  if (badgesEl) {
+    const stepIcons = [
+      { s: 1, icon: '🎵' },
+      { s: 2, icon: '🏃' },
+      { s: 3, icon: '🃏' },
+      { s: 4, icon: '👑' }
+    ];
+    badgesEl.innerHTML =
+      stepIcons
+        .map((it) => `<span class="dan-clear-badge">${it.icon} ${progress.questStars?.[`${dan}_${it.s}`] || 0}⭐</span>`)
+        .join('') + `<span class="dan-clear-badge total">총 ${danStars}/12⭐</span>`;
+  }
+  if (chestBtn) {
+    chestBtn.textContent = '🎁';
+    chestBtn.classList.remove('opened');
+  }
+  if (rewardMsg) {
+    rewardMsg.textContent = '대왕 보물상자를 톡! 눌러 하치와레 +20 보상을 받아봐!';
+  }
+  if (nextBtn) {
+    nextBtn.textContent = dan < 9 ? `➡️ 다음 (${dan + 1}단 징검다리 시작!)` : '🏆 구구단 마스터! 탐험 지도로';
+  }
+
+  modal.classList.add('open');
+  playFanfare(progress.settings.sfx);
+  spawnConfetti(['🏆', '👑', 'HACHI', '⭐', '🎉']);
+  if (progress.settings.voice) {
+    speakKorean(`${dan}단 완전 정복! 정말 대단해!`, true);
+  }
+}
+
+function claimDanClearReward() {
+  if (!danClearState.dan || danClearState.rewardClaimed) return;
+  danClearState.rewardClaimed = true;
+  if (!progress.clearedDanRewards) progress.clearedDanRewards = [];
+  if (!progress.clearedDanRewards.includes(danClearState.dan)) {
+    progress.clearedDanRewards.push(danClearState.dan);
+  }
+  progress.candies += 20;
+  persistProgress();
+  playFever(progress.settings.sfx);
+  spawnConfetti(['HACHI', '💎', '👑', '🎉', '⭐']);
+  const chestBtn = document.getElementById('btn-dan-clear-chest');
+  const rewardMsg = document.getElementById('dan-clear-reward-msg');
+  if (chestBtn) {
+    chestBtn.textContent = '🎊';
+    chestBtn.classList.add('opened');
+  }
+  if (rewardMsg) {
+    rewardMsg.innerHTML = `🎊 ${danClearState.dan}단 마스터 보상 하치와레 ${HACHI_IMG} +20개 획득!`;
+  }
+}
+
+function maybeTriggerDanClear(dan) {
+  if (!dan) return false;
+  if (isDanAllFourCleared(dan) && !(progress.clearedDanRewards || []).includes(dan)) {
+    openDanClearModal(dan);
+    return true;
+  }
+  return false;
+}
+
+function openQuestMapAtDan(targetDan, showBanner = true) {
+  clearSessionTimers();
+  stopBridgeGame();
+  stopMatchGame();
+  stopBossGame();
+  stopSong(false);
+  selectedHomeTab = 'quest';
+  renderHome();
+  showView('home', false);
+  if (history.state && history.state.view !== 'home') {
+    history.replaceState({ view: 'home' }, '');
+  }
+
+  const banner = document.getElementById('quest-unlock-banner');
+  if (banner && showBanner) {
+    const pet = TABLE_MAP[targetDan];
+    banner.textContent = `🎉 ${targetDan}단 징검다리 시작! ${pet ? `${pet.islandName}의 ` : ''}첫 번째 돌다리부터 건너보자!`;
+    banner.style.display = 'block';
+    if (questUnlockBannerTimer) clearTimeout(questUnlockBannerTimer);
+    questUnlockBannerTimer = setTimeout(() => {
+      banner.style.display = 'none';
+      questUnlockBannerTimer = null;
+    }, 6000);
+  }
+
+  requestAnimationFrame(() => {
+    const block = document.querySelector(`.quest-island-block[data-island-dan="${targetDan}"]`);
+    if (block) {
+      block.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      block.classList.remove('just-unlocked');
+      void block.offsetWidth;
+      block.classList.add('just-unlocked');
+      setTimeout(() => block.classList.remove('just-unlocked'), 2900);
+    }
+  });
+}
+
+const danClearChestBtn = document.getElementById('btn-dan-clear-chest');
+if (danClearChestBtn) {
+  danClearChestBtn.addEventListener('click', claimDanClearReward);
+}
+
+const danClearNextBtn = document.getElementById('btn-dan-clear-next');
+if (danClearNextBtn) {
+  danClearNextBtn.addEventListener('click', () => {
+    claimDanClearReward();
+    playTap(progress.settings.sfx);
+    const modal = document.getElementById('dan-clear-modal');
+    if (modal) modal.classList.remove('open');
+    const finishedDan = danClearState.dan || 1;
+    danClearState.dan = null;
+    openQuestMapAtDan(finishedDan < 9 ? finishedDan + 1 : 9, true);
+  });
+}
+
 function recordQuestStars(dan, step, stars) {
   if (!dan || !step) return false;
   if (!progress.questStars) progress.questStars = {};
@@ -588,6 +734,7 @@ function renderQuestMap() {
 
     const block = document.createElement('div');
     block.className = `quest-island-block${unlocked ? '' : ' locked'}`;
+    block.dataset.islandDan = String(t.dan);
     block.style.background = t.color;
 
     if (!unlocked) {
@@ -618,6 +765,7 @@ function renderQuestMap() {
         </div>
       </div>
       <div class="quest-head-actions">
+        ${isDanAllFourCleared(t.dan) ? '<span class="dan-master-pill">🏆 완주!</span>' : ''}
         ${!bossDone ? `<button type="button" class="quest-skip-btn" data-qskip="${t.dan}">⚡ 바로 보스전</button>` : ''}
         <span class="badge-pill">${danStars}/12 ⭐</span>
       </div>
@@ -1273,12 +1421,11 @@ function finishSession() {
         launchQuestStep(dan, step + 1);
       };
     } else if (dan < 9) {
-      const nextTable = TABLE_MAP[dan + 1];
       el.btnResultNext.style.display = 'inline-flex';
-      el.btnResultNext.textContent = `➡️ ${nextTable.dan}단 탐험 출발!`;
+      el.btnResultNext.textContent = `➡️ ${dan + 1}단 징검다리 시작!`;
       el.btnResultNext.onclick = () => {
         playTap(progress.settings.sfx);
-        launchQuestStep(nextTable.dan, 1);
+        openQuestMapAtDan(dan + 1, true);
       };
     } else {
       el.btnResultNext.style.display = 'none';
@@ -1848,6 +1995,7 @@ function finishSongLoop() {
   songState.verseIndex = 0;
   songState.beatIndex = 0;
   el.btnSongPlay.textContent = '▶️ 다시 부르기!';
+  maybeTriggerDanClear(songState.dan);
 }
 
 function stepSongBeat() {
@@ -4160,6 +4308,7 @@ function finishBridgeGame() {
       };
     }
     if (bridgeEl.btnSetup) bridgeEl.btnSetup.style.display = 'none';
+    maybeTriggerDanClear(qDan);
   } else {
     if (bridgeEl.resTitle) bridgeEl.resTitle.textContent = '1분 징검다리 완료!';
     if (bridgeEl.resStars) bridgeEl.resStars.style.display = 'none';
@@ -4558,10 +4707,10 @@ function finishBossGame() {
 
     if (bossState.dan < 9) {
       bossEl.btnNext.style.display = 'inline-flex';
-      bossEl.btnNext.textContent = `➡️ ${bossState.dan + 1}단 탐험 출발!`;
+      bossEl.btnNext.textContent = `➡️ ${bossState.dan + 1}단 징검다리 시작!`;
       bossEl.btnNext.onclick = () => {
         playTap(progress.settings.sfx);
-        launchQuestStep(bossState.dan + 1, 1);
+        openQuestMapAtDan(bossState.dan + 1, true);
       };
     } else {
       bossEl.btnNext.style.display = 'none';
@@ -4572,6 +4721,7 @@ function finishBossGame() {
       playTap(progress.settings.sfx);
       startBossGame(bossState.dan, bossState.questCtx);
     };
+    maybeTriggerDanClear(bossState.dan);
   }, 620);
 }
 
@@ -4910,6 +5060,7 @@ function finishMatchGame() {
         playTap(progress.settings.sfx);
         launchQuestStep(qDan, 4);
       };
+      maybeTriggerDanClear(qDan);
     } else {
       matchEl.btnNextQuest.style.display = 'none';
     }
