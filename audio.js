@@ -139,6 +139,17 @@ export function playHeart(enabled = true) {
   playTone(880, 0.09, 0.18, 'sine', 0.13);
 }
 
+export function playBossHit(combo = 1, enabled = true) {
+  if (!enabled) return;
+  const boost = Math.min(Math.max(combo - 1, 0), 6) * 32;
+  playTone(360 + boost, 0, 0.09, 'triangle', 0.16);
+  playTone(620 + boost, 0.05, 0.12, 'triangle', 0.18);
+  playTone(920 + boost, 0.1, 0.2, 'sine', 0.16);
+  if (combo >= 3) {
+    playTone(1240 + boost, 0.14, 0.22, 'sine', 0.12);
+  }
+}
+
 // Catchy pentatonic kids' melody across 9 verses (4 beats per verse)
 const MELODY_PHRASES = [
   [523.25, 659.25, 783.99, 659.25], // C5 E5 G5 E5

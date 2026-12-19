@@ -3344,3 +3344,396 @@ button:active {
   color: #0369A1;
   border: 1.5px solid #7DD3FC;
 }
+
+/* BRIDGE GOAL FLAG FOR STEP 2 QUEST */
+.bridge-goal-row {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bridge-goal-pill {
+  min-width: 150px;
+  height: 48px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #FEF08A 0%, #FACC15 100%);
+  border: 3px solid #CA8A04;
+  color: #713F12;
+  font-size: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 5px 0 #A16207;
+}
+
+/* ARCADE BOSS RESCUE VIEW */
+#view-boss {
+  overflow-y: auto;
+  gap: 6px;
+}
+
+.boss-play {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+
+.boss-arena {
+  position: relative;
+  flex: 1;
+  min-height: 245px;
+  border-radius: 22px;
+  padding: 12px 12px 10px;
+  background:
+    radial-gradient(circle at 20% 25%, rgba(255, 255, 255, 0.22) 0 2px, transparent 3px),
+    radial-gradient(circle at 75% 18%, rgba(255, 255, 255, 0.28) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 52% 45%, rgba(255, 255, 255, 0.16) 0 2px, transparent 3px),
+    linear-gradient(180deg, #312E81 0%, #4C1D95 58%, #6D28D9 100%);
+  border: 3px solid #A78BFA;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: inset 0 0 24px rgba(167, 139, 250, 0.35), 0 6px 0 rgba(76, 29, 149, 0.35);
+}
+
+.boss-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  position: relative;
+  z-index: 2;
+}
+
+.boss-villain-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.boss-speech {
+  background: rgba(255, 255, 255, 0.94);
+  color: #4C1D95;
+  border: 2px solid #C4B5FD;
+  border-radius: 14px;
+  padding: 3px 10px;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  text-align: center;
+  max-width: 195px;
+}
+
+.boss-villain {
+  font-size: 4rem;
+  line-height: 1;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
+  animation: bossFloat 2.1s ease-in-out infinite;
+  transition: transform 0.25s ease, opacity 0.3s ease;
+}
+
+.boss-villain.boss-hit {
+  animation: bossHitAnim 0.38s ease;
+}
+
+.boss-villain.boss-defeated {
+  animation: bossDefeatAnim 0.65s ease forwards;
+}
+
+@keyframes bossFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-7px) scale(1.04); }
+}
+
+@keyframes bossHitAnim {
+  0% { transform: scale(1) translateX(0); filter: brightness(2.5); }
+  25% { transform: scale(0.86) translateX(-12px) rotate(-10deg); filter: brightness(2.8); }
+  60% { transform: scale(0.9) translateX(10px) rotate(10deg); }
+  100% { transform: scale(1) translateX(0); }
+}
+
+@keyframes bossDefeatAnim {
+  0% { transform: scale(1) rotate(0); opacity: 1; }
+  40% { transform: scale(1.18) rotate(20deg); opacity: 0.9; }
+  100% { transform: scale(0.1) translateY(-60px) rotate(360deg); opacity: 0; }
+}
+
+.boss-hp-bar {
+  position: relative;
+  width: 100%;
+  max-width: 190px;
+  height: 20px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 2px solid #F9A8D4;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.boss-hp-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #FB7185 0%, #F43F5E 60%, #E11D48 100%);
+  border-radius: 999px;
+  transition: width 0.28s ease;
+}
+
+.boss-hp-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  color: #FFFFFF;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.boss-cage {
+  width: 82px;
+  height: 92px;
+  border-radius: 44px 44px 20px 20px;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.55), rgba(125, 211, 252, 0.24));
+  border: 3px solid rgba(186, 230, 253, 0.9);
+  box-shadow: 0 0 14px rgba(125, 211, 252, 0.65);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex-shrink: 0;
+  position: relative;
+  transition: transform 0.35s ease, opacity 0.35s ease;
+}
+
+.boss-cage.crack-1 {
+  border-style: dashed;
+  border-color: #FDE047;
+}
+
+.boss-cage.crack-2 {
+  border-style: dotted;
+  border-color: #FB923C;
+  box-shadow: 0 0 20px rgba(253, 224, 71, 0.85);
+}
+
+.boss-cage.freed {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  transform: scale(1.22) translateY(-8px);
+}
+
+.boss-cage img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.boss-cage-label {
+  font-size: 0.7rem;
+  color: #FFFFFF;
+  background: rgba(14, 116, 144, 0.75);
+  border-radius: 999px;
+  padding: 0 7px;
+}
+
+.boss-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.boss-projectile {
+  position: absolute;
+  left: 22%;
+  bottom: 22%;
+  font-size: 2rem;
+  animation: bossShoot 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes bossShoot {
+  0% { transform: translate(0, 0) scale(0.7); opacity: 1; }
+  80% { transform: translate(78px, -118px) scale(1.35); opacity: 1; }
+  100% { transform: translate(92px, -135px) scale(1.8); opacity: 0; }
+}
+
+.boss-cloud-attack {
+  position: absolute;
+  left: 34%;
+  top: 32%;
+  font-size: 2rem;
+  animation: bossCounter 0.42s ease-out forwards;
+}
+
+@keyframes bossCounter {
+  0% { transform: translate(0, 0) scale(0.8); opacity: 1; }
+  100% { transform: translate(-45px, 108px) scale(1.4); opacity: 0; }
+}
+
+.boss-dmg-pop {
+  position: absolute;
+  left: 38%;
+  top: 24%;
+  font-size: 1.35rem;
+  color: #FDE047;
+  text-shadow: 0 2px 0 #991B1B;
+  animation: dmgFloat 0.6s ease-out forwards;
+}
+
+@keyframes dmgFloat {
+  0% { transform: translateY(0) scale(0.8); opacity: 1; }
+  100% { transform: translateY(-38px) scale(1.25); opacity: 0; }
+}
+
+.boss-hero-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  z-index: 2;
+}
+
+.boss-hero {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.boss-hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.35));
+}
+
+.boss-wand {
+  position: absolute;
+  right: -6px;
+  bottom: 4px;
+  font-size: 1.3rem;
+}
+
+.boss-hero.cast {
+  animation: heroCast 0.32s ease-out;
+}
+
+.boss-hero.hurt {
+  animation: gentleShake 0.35s ease;
+}
+
+@keyframes heroCast {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(10px, -12px) scale(1.14); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+.boss-hero-msg {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--text-main);
+  border-radius: 14px;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  line-height: 1.25;
+}
+
+.boss-control-card {
+  background: #FFFFFF;
+  border: 2.5px solid #C4B5FD;
+  border-radius: 22px;
+  padding: 10px 10px 12px;
+  box-shadow: 0 5px 0 rgba(124, 58, 237, 0.2);
+}
+
+.boss-eq-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.boss-equation {
+  font-size: 2.15rem;
+  line-height: 1.1;
+  color: #4C1D95;
+}
+
+.boss-orbs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+
+.boss-orb-btn {
+  height: 62px;
+  border-radius: 18px;
+  border: 3px solid transparent;
+  color: #FFFFFF;
+  font-size: 1.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.boss-orb-btn .orb-ico {
+  font-size: 1.25rem;
+}
+
+.boss-orb-btn.orb-0 {
+  background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%);
+  border-color: #BAE6FD;
+  box-shadow: 0 5px 0 #0369A1;
+}
+
+.boss-orb-btn.orb-1 {
+  background: linear-gradient(180deg, #FBBF24 0%, #D97706 100%);
+  border-color: #FEF08A;
+  box-shadow: 0 5px 0 #B45309;
+}
+
+.boss-orb-btn.orb-2 {
+  background: linear-gradient(180deg, #FB7185 0%, #E11D48 100%);
+  border-color: #FECDD3;
+  box-shadow: 0 5px 0 #BE123C;
+}
+
+.boss-orb-btn.orb-3 {
+  background: linear-gradient(180deg, #A78BFA 0%, #7C3AED 100%);
+  border-color: #DDD6FE;
+  box-shadow: 0 5px 0 #5B21B6;
+}
+
+.boss-orb-btn.correct-flash {
+  transform: scale(1.06);
+  filter: brightness(1.15);
+}
+
+.boss-orb-btn.wrong-flash {
+  opacity: 0.4;
+  animation: gentleShake 0.32s ease;
+}
+
+.boss-res-duo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 6px 0;
+}
+
+.boss-res-duo img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}

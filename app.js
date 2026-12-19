@@ -65,6 +65,7 @@ import {
   playChestTap,
   playFever,
   playHeart,
+  playBossHit,
   playSongBeat,
   playMagicSparkle,
   speakKorean,
@@ -117,6 +118,7 @@ const views = {
   drawing: document.getElementById('view-drawing'),
   bridge: document.getElementById('view-bridge'),
   match: document.getElementById('view-match'),
+  boss: document.getElementById('view-boss'),
   clock: document.getElementById('view-clock'),
   piano: document.getElementById('view-piano'),
   korean: document.getElementById('view-korean')
@@ -296,6 +298,8 @@ function syncCandyDisplays() {
   if (pianoC) pianoC.textContent = val;
   const korC = document.getElementById('korean-candies');
   if (korC) korC.textContent = val;
+  const bossC = document.getElementById('boss-candies');
+  if (bossC) bossC.textContent = val;
 }
 
 function persistProgress() {
@@ -388,7 +392,11 @@ function launchQuestStep(dan, step) {
     showView('song');
     el.songStatusMsg.textContent = `🎵 1단계! ${dan}단 노래를 끝까지 들으면 별 3개 + 2단계가 열려요!`;
   } else if (step === 2) {
-    startTableSession(dan, 'jump', { dan, step: 2 });
+    bridgeState.diff = 'normal';
+    bridgeState.order = 'seq';
+    bridgeState.dans = new Set([dan]);
+    showView('bridge');
+    startBridgeGame({ dan, step: 2 });
   } else if (step === 3) {
     matchState.mode = 'open';
     matchState.pairs = 4;
@@ -396,7 +404,7 @@ function launchQuestStep(dan, step) {
     showView('match');
     startMatchGame({ dan, step: 3 });
   } else {
-    startTableSession(dan, 'battle', { dan, step: 4 });
+    startBossGame(dan, { dan, step: 4 });
   }
 }
 
@@ -412,6 +420,9 @@ function showView(name, pushHistory = true) {
   }
   if (name !== 'match' && typeof stopMatchGame === 'function') {
     stopMatchGame();
+  }
+  if (name !== 'boss' && typeof stopBossGame === 'function') {
+    stopBossGame();
   }
   if (name !== 'song' && (currentView === 'song' || songState.playing || songState.pausedForBlank)) {
     stopSong(false);
@@ -533,7 +544,7 @@ function renderPetImg(info) {
 
 const QUEST_STEP_DEFS = [
   { step: 1, label: '노래', icon: '🎵', left: 26, top: 25 },
-  { step: 2, label: '점프', icon: '🐰', left: 72, top: 46 },
+  { step: 2, label: '징검다리', icon: '🏃', left: 72, top: 46 },
   { step: 3, label: '짝꿍', icon: '🃏', left: 28, top: 66 },
   { step: 4, label: '구출!', icon: '👑', left: 72, top: 85 }
 ];
@@ -749,7 +760,11 @@ function renderHome() {
     card.addEventListener('click', () => {
       playTap(progress.settings.sfx);
       activeQuestContext = null;
-      startTableSession(t.dan, selectedHomeMode);
+      if (selectedHomeMode === 'battle') {
+        startBossGame(t.dan, null);
+      } else {
+        startTableSession(t.dan, selectedHomeMode);
+      }
     });
 
     el.islandGrid.appendChild(card);
@@ -2277,7 +2292,10 @@ window.addEventListener('popstate', (e) => {
     session = null;
     el.stageCard.classList.remove('fever');
     const validTargets = ['home', 'song', 'mix', 'collection', 'magic', 'balloon', 'english', 'drawing', 'bridge', 'match', 'clock', 'piano', 'korean'];
-    if (validTargets.includes(target)) {
+    if (target === 'boss') {
+      renderHome();
+      showView('home', false);
+    } else if (validTargets.includes(target)) {
       showView(target, false);
       if (target === 'home') renderHome();
       else if (target === 'song') renderSongUI();
@@ -3786,6 +3804,9 @@ const bridgeState = {
   diff: 'easy', // 'easy' (2) | 'normal' (3) | 'hard' (4)
   order: 'seq', // 'seq' (1→2→3단 순서 후 랜덤) | 'random'
   dans: new Set([1, 2, 3, 4, 5, 6, 7, 8, 9]),
+  questCtx: null,
+  goalSteps: 0,
+  elapsedSec: 0,
   running: false,
   locked: false,
   timeLeft: 60,
@@ -3812,6 +3833,10 @@ const bridgeEl = {
   danChips: document.getElementById('bridge-dan-chips'),
   play: document.getElementById('bridge-play'),
   result: document.getElementById('bridge-result'),
+  questStarBar: document.getElementById('bridge-quest-star-bar'),
+  qElapsed: document.getElementById('bridge-q-elapsed'),
+  qStars: document.getElementById('bridge-q-stars'),
+  qTarget: document.getElementById('bridge-q-target'),
   steps: document.getElementById('bridge-steps'),
   correct: document.getElementById('bridge-correct'),
   wrong: document.getElementById('bridge-wrong'),
@@ -3825,13 +3850,19 @@ const bridgeEl = {
   rows: document.getElementById('bridge-rows'),
   runner: document.getElementById('bridge-runner'),
   resBadge: document.getElementById('bridge-result-badge'),
+  resStars: document.getElementById('bridge-res-stars'),
+  resTimeBanner: document.getElementById('bridge-res-time-banner'),
+  resTitle: document.getElementById('bridge-res-title'),
   resSteps: document.getElementById('bridge-res-steps'),
   resCorrect: document.getElementById('bridge-res-correct'),
   resWrong: document.getElementById('bridge-res-wrong'),
   resCombo: document.getElementById('bridge-res-combo'),
   resCandies: document.getElementById('bridge-res-candies'),
   reviewBox: document.getElementById('bridge-review-box'),
-  reviewList: document.getElementById('bridge-review-list')
+  reviewList: document.getElementById('bridge-review-list'),
+  btnNextQuest: document.getElementById('btn-bridge-next-quest'),
+  btnRetry: document.getElementById('btn-bridge-retry'),
+  btnSetup: document.getElementById('btn-bridge-setup')
 };
 
 function stopBridgeGame() {
@@ -3998,7 +4029,9 @@ function handleBridgeTileTap(val, tileBtn, rowIdx, colLeftPct) {
     progress.candies += gain;
     persistProgress();
 
-    bridgeEl.steps.textContent = String(bridgeState.steps);
+    bridgeEl.steps.textContent = bridgeState.questCtx
+      ? `${bridgeState.steps}/${bridgeState.goalSteps}`
+      : String(bridgeState.steps);
     if (bridgeEl.correct) bridgeEl.correct.textContent = String(bridgeState.steps);
     if (bridgeState.combo >= 2) {
       bridgeEl.combo.textContent = `🔥 ${bridgeState.combo}콤보`;
@@ -4019,14 +4052,32 @@ function handleBridgeTileTap(val, tileBtn, rowIdx, colLeftPct) {
       bridgeState.activeRowData.rowEl.classList.add('passed');
       updateBridgeCamera(bridgeState.steps);
 
-      const nextActive = bridgeState.upcomingRowData;
-      const newUpcomingIdx = nextActive.rowIdx + 1;
-      const newUpcomingQ = pullBridgeQuestion();
-      const newUpcomingEl = createBridgeRow(newUpcomingIdx, newUpcomingQ, true);
+      if (bridgeState.questCtx && bridgeState.steps >= bridgeState.goalSteps) {
+        finishBridgeGame();
+        return;
+      }
 
-      bridgeState.activeRowData = nextActive;
-      bridgeState.upcomingRowData = { rowIdx: newUpcomingIdx, q: newUpcomingQ, rowEl: newUpcomingEl };
-      activateCurrentBridgeRow(true);
+      const nextActive = bridgeState.upcomingRowData;
+      if (!nextActive) {
+        finishBridgeGame();
+        return;
+      }
+      const newUpcomingIdx = nextActive.rowIdx + 1;
+      if (bridgeState.questCtx && newUpcomingIdx > bridgeState.goalSteps) {
+        const goalRow = document.createElement('div');
+        goalRow.className = 'bridge-goal-row';
+        goalRow.innerHTML = '<div class="bridge-goal-pill">🏁 골인!</div>';
+        bridgeEl.rows.appendChild(goalRow);
+        bridgeState.activeRowData = nextActive;
+        bridgeState.upcomingRowData = null;
+        activateCurrentBridgeRow(true);
+      } else {
+        const newUpcomingQ = pullBridgeQuestion();
+        const newUpcomingEl = createBridgeRow(newUpcomingIdx, newUpcomingQ, true);
+        bridgeState.activeRowData = nextActive;
+        bridgeState.upcomingRowData = { rowIdx: newUpcomingIdx, q: newUpcomingQ, rowEl: newUpcomingEl };
+        activateCurrentBridgeRow(true);
+      }
     }, 380);
   } else {
     tileBtn.classList.add('wrong');
@@ -4051,12 +4102,22 @@ function handleBridgeTileTap(val, tileBtn, rowIdx, colLeftPct) {
   }
 }
 
+function updateBridgeQuestStarBar() {
+  if (!bridgeState.questCtx) return;
+  const th = STAR_THRESHOLDS.jump;
+  const stars = calcTimeStars(bridgeState.elapsedSec, th.s3, th.s2);
+  if (bridgeEl.qElapsed) bridgeEl.qElapsed.textContent = formatElapsedShort(bridgeState.elapsedSec);
+  if (bridgeEl.qStars) bridgeEl.qStars.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+  if (bridgeEl.qTarget) bridgeEl.qTarget.textContent = `목표 ${th.s3}초`;
+}
+
 function finishBridgeGame() {
   stopBridgeGame();
   playFanfare(progress.settings.sfx);
   spawnConfetti(['🏃', '🎉', 'HACHI', '⭐']);
 
-  const isBest = bridgeState.steps > (progress.bridgeBestScore || 0);
+  const isQuest = Boolean(bridgeState.questCtx);
+  const isBest = !isQuest && bridgeState.steps > (progress.bridgeBestScore || 0);
   if (isBest) {
     progress.bridgeBestScore = bridgeState.steps;
     persistProgress();
@@ -4072,6 +4133,42 @@ function finishBridgeGame() {
   bridgeEl.resCombo.textContent = `🔥 ${bridgeState.maxCombo}`;
   bridgeEl.resCandies.innerHTML = `${HACHI_IMG} +${bridgeState.earnedCandies}`;
 
+  if (isQuest) {
+    const qDan = bridgeState.questCtx.dan;
+    const th = STAR_THRESHOLDS.jump;
+    const stars = calcTimeStars(bridgeState.elapsedSec, th.s3, th.s2);
+    const banner = getTimeStarBannerData(bridgeState.elapsedSec, stars, th);
+    recordQuestStars(qDan, 2, stars);
+
+    if (bridgeEl.resTitle) bridgeEl.resTitle.textContent = `🏃 ${qDan}단 징검다리 완주!`;
+    if (bridgeEl.resStars) {
+      bridgeEl.resStars.style.display = 'block';
+      bridgeEl.resStars.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+    }
+    if (bridgeEl.resTimeBanner) {
+      bridgeEl.resTimeBanner.style.display = 'inline-block';
+      bridgeEl.resTimeBanner.className = `result-time-banner ${banner.tier}`;
+      bridgeEl.resTimeBanner.textContent = banner.text;
+    }
+    if (bridgeEl.btnRetry) bridgeEl.btnRetry.textContent = stars < 3 ? '🔄 별 3개 다시 도전!' : '🔄 다시 건너기!';
+    if (bridgeEl.btnNextQuest) {
+      bridgeEl.btnNextQuest.style.display = 'inline-flex';
+      bridgeEl.btnNextQuest.textContent = '➡️ 3단계: 짝꿍 찾기!';
+      bridgeEl.btnNextQuest.onclick = () => {
+        playTap(progress.settings.sfx);
+        launchQuestStep(qDan, 3);
+      };
+    }
+    if (bridgeEl.btnSetup) bridgeEl.btnSetup.style.display = 'none';
+  } else {
+    if (bridgeEl.resTitle) bridgeEl.resTitle.textContent = '1분 징검다리 완료!';
+    if (bridgeEl.resStars) bridgeEl.resStars.style.display = 'none';
+    if (bridgeEl.resTimeBanner) bridgeEl.resTimeBanner.style.display = 'none';
+    if (bridgeEl.btnRetry) bridgeEl.btnRetry.textContent = '🔄 다시 도전!';
+    if (bridgeEl.btnNextQuest) bridgeEl.btnNextQuest.style.display = 'none';
+    if (bridgeEl.btnSetup) bridgeEl.btnSetup.style.display = 'inline-flex';
+  }
+
   if (bridgeState.mistakeMap.size > 0) {
     bridgeEl.reviewBox.style.display = 'block';
     bridgeEl.reviewList.innerHTML = '';
@@ -4086,8 +4183,11 @@ function finishBridgeGame() {
   }
 }
 
-function startBridgeGame() {
+function startBridgeGame(questCtx = null) {
   stopBridgeGame();
+  bridgeState.questCtx = questCtx;
+  bridgeState.goalSteps = questCtx ? 9 : 0;
+  bridgeState.elapsedSec = 0;
   bridgeState.running = true;
   bridgeState.locked = false;
   bridgeState.timeLeft = 60;
@@ -4106,18 +4206,23 @@ function startBridgeGame() {
   bridgeEl.setup.style.display = 'none';
   bridgeEl.result.style.display = 'none';
   bridgeEl.play.style.display = 'flex';
-  bridgeEl.steps.textContent = '0';
+  bridgeEl.steps.textContent = questCtx ? '0/9' : '0';
   if (bridgeEl.correct) bridgeEl.correct.textContent = '0';
   if (bridgeEl.wrong) bridgeEl.wrong.textContent = '0';
-  bridgeEl.time.textContent = '60';
+  bridgeEl.time.textContent = questCtx ? '0' : '60';
   bridgeEl.combo.classList.remove('show');
+
+  if (bridgeEl.questStarBar) {
+    bridgeEl.questStarBar.style.display = questCtx ? 'flex' : 'none';
+  }
+  if (questCtx) updateBridgeQuestStarBar();
 
   bridgeEl.rows.innerHTML = '';
   const startRowEl = document.createElement('div');
   startRowEl.className = 'bridge-start-row';
   const startStone = document.createElement('div');
   startStone.className = 'bridge-current-stone';
-  startStone.textContent = '🚩 출발!';
+  startStone.textContent = questCtx ? `🚩 ${questCtx.dan}단 출발!` : '🚩 출발!';
   startRowEl.appendChild(startStone);
   bridgeEl.rows.appendChild(startRowEl);
 
@@ -4135,16 +4240,23 @@ function startBridgeGame() {
 
   bridgeState.timerId = setInterval(() => {
     if (!bridgeState.running || document.hidden) return;
-    bridgeState.timeLeft -= 1;
-    bridgeEl.time.textContent = String(Math.max(0, bridgeState.timeLeft));
-    if (bridgeState.timeLeft <= 0) {
-      finishBridgeGame();
+    if (bridgeState.questCtx) {
+      bridgeState.elapsedSec += 1;
+      bridgeEl.time.textContent = String(bridgeState.elapsedSec);
+      updateBridgeQuestStarBar();
+    } else {
+      bridgeState.timeLeft -= 1;
+      bridgeEl.time.textContent = String(Math.max(0, bridgeState.timeLeft));
+      if (bridgeState.timeLeft <= 0) {
+        finishBridgeGame();
+      }
     }
   }, 1000);
 }
 
 document.getElementById('btn-open-bridge').addEventListener('click', () => {
   playTap(progress.settings.sfx);
+  bridgeState.questCtx = null;
   renderBridgeSetup();
   showView('bridge');
 });
@@ -4173,17 +4285,360 @@ document.querySelectorAll('.bridge-diff-btn').forEach((btn) => {
 
 document.getElementById('btn-bridge-start').addEventListener('click', () => {
   playTap(progress.settings.sfx);
-  startBridgeGame();
+  startBridgeGame(null);
 });
 
 document.getElementById('btn-bridge-retry').addEventListener('click', () => {
   playTap(progress.settings.sfx);
-  startBridgeGame();
+  startBridgeGame(bridgeState.questCtx);
 });
 
 document.getElementById('btn-bridge-setup').addEventListener('click', () => {
   playTap(progress.settings.sfx);
+  bridgeState.questCtx = null;
   renderBridgeSetup();
+});
+
+// ==================== ARCADE BOSS RESCUE GAME ====================
+const BOSS_ORB_ICONS = ['💧', '⚡', '🔥', '⭐'];
+const BOSS_TAUNTS = ['크하하! 날 이겨봐라!', '어림없지~!', '구구단 마법이 무섭지 않지!', '호호! 더 빠르게 풀어봐!'];
+const BOSS_HURT_LINES = ['으악! 따가워!', '아야야! 세다!', '헉! 빗나가지 않네!', '어이쿠! 힘이 빠져!'];
+
+const bossState = {
+  dan: 1,
+  questCtx: null,
+  running: false,
+  locked: false,
+  hp: 9,
+  maxHp: 9,
+  queue: [],
+  hits: 0,
+  mistakes: 0,
+  combo: 0,
+  maxCombo: 0,
+  earnedCandies: 0,
+  elapsedSec: 0,
+  mistakeMap: new Map(),
+  timerId: null,
+  actionTimerId: null
+};
+
+const bossEl = {
+  titleDan: document.getElementById('boss-title-dan'),
+  candies: document.getElementById('boss-candies'),
+  elapsed: document.getElementById('boss-elapsed'),
+  liveStars: document.getElementById('boss-live-stars'),
+  targetLabel: document.getElementById('boss-target-label'),
+  play: document.getElementById('boss-play'),
+  result: document.getElementById('boss-result'),
+  villainMsg: document.getElementById('boss-villain-msg'),
+  villain: document.getElementById('boss-villain'),
+  hpFill: document.getElementById('boss-hp-fill'),
+  hpText: document.getElementById('boss-hp-text'),
+  cage: document.getElementById('boss-cage'),
+  petImg: document.getElementById('boss-pet-img'),
+  cageLabel: document.getElementById('boss-cage-label'),
+  fxLayer: document.getElementById('boss-fx-layer'),
+  hero: document.getElementById('boss-hero'),
+  heroMsg: document.getElementById('boss-hero-msg'),
+  comboPill: document.getElementById('boss-combo-pill'),
+  equation: document.getElementById('boss-equation'),
+  orbs: document.getElementById('boss-orbs'),
+  resNewBadge: document.getElementById('boss-res-new-badge'),
+  resPet: document.getElementById('boss-res-pet'),
+  resStars: document.getElementById('boss-res-stars'),
+  resTimeBanner: document.getElementById('boss-res-time-banner'),
+  resTitle: document.getElementById('boss-res-title'),
+  resCheer: document.getElementById('boss-res-cheer'),
+  resTime: document.getElementById('boss-res-time'),
+  resHits: document.getElementById('boss-res-hits'),
+  resCombo: document.getElementById('boss-res-combo'),
+  resCandies: document.getElementById('boss-res-candies'),
+  reviewBox: document.getElementById('boss-review-box'),
+  reviewList: document.getElementById('boss-review-list'),
+  btnNext: document.getElementById('btn-boss-next'),
+  btnRetry: document.getElementById('btn-boss-retry')
+};
+
+function stopBossGame() {
+  if (bossState.timerId) {
+    clearInterval(bossState.timerId);
+    bossState.timerId = null;
+  }
+  if (bossState.actionTimerId) {
+    clearTimeout(bossState.actionTimerId);
+    bossState.actionTimerId = null;
+  }
+  bossState.running = false;
+  bossState.locked = false;
+}
+
+function updateBossStarBar() {
+  const th = STAR_THRESHOLDS.battle;
+  const stars = calcTimeStars(bossState.elapsedSec, th.s3, th.s2);
+  if (bossEl.elapsed) bossEl.elapsed.textContent = formatElapsedShort(bossState.elapsedSec);
+  if (bossEl.liveStars) bossEl.liveStars.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+  if (bossEl.targetLabel) bossEl.targetLabel.textContent = `목표 ${th.s3}초`;
+}
+
+function updateBossHpUi() {
+  const pct = Math.max(0, Math.round((bossState.hp / bossState.maxHp) * 100));
+  if (bossEl.hpFill) bossEl.hpFill.style.width = `${pct}%`;
+  if (bossEl.hpText) bossEl.hpText.textContent = `HP ${Math.max(0, bossState.hp)} / ${bossState.maxHp}`;
+  if (bossEl.cage) {
+    bossEl.cage.classList.toggle('crack-1', bossState.hp <= 6 && bossState.hp > 3);
+    bossEl.cage.classList.toggle('crack-2', bossState.hp <= 3 && bossState.hp > 0);
+  }
+}
+
+function spawnBossFx(cls, text) {
+  if (!bossEl.fxLayer) return;
+  const node = document.createElement('div');
+  node.className = cls;
+  node.textContent = text;
+  bossEl.fxLayer.appendChild(node);
+  setTimeout(() => node.remove(), 680);
+}
+
+function dealBossQuestion() {
+  if (!bossState.running) return;
+  if (bossState.hp <= 0 || bossState.queue.length === 0) {
+    finishBossGame();
+    return;
+  }
+  bossState.locked = false;
+  const q = bossState.queue[0];
+  bossEl.equation.textContent = `${q.dan} × ${q.b} = ?`;
+
+  const choices = generateChoices(q.dan, q.b);
+  bossEl.orbs.innerHTML = '';
+  choices.forEach((val, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `boss-orb-btn orb-${idx % 4}`;
+    btn.innerHTML = `<span class="orb-ico">${BOSS_ORB_ICONS[idx % 4]}</span><span>${val}</span>`;
+    btn.addEventListener('click', () => handleBossOrbTap(val, btn));
+    bossEl.orbs.appendChild(btn);
+  });
+
+  if (progress.settings.voice) {
+    speakKorean(getGugudanPromptSpeech(q.dan, q.b), true);
+  }
+}
+
+function handleBossOrbTap(val, btn) {
+  if (!bossState.running || bossState.locked || bossState.queue.length === 0) return;
+  const q = bossState.queue[0];
+  const ans = q.dan * q.b;
+
+  if (val === ans) {
+    bossState.locked = true;
+    btn.classList.add('correct-flash');
+    bossState.combo += 1;
+    if (bossState.combo > bossState.maxCombo) bossState.maxCombo = bossState.combo;
+    bossState.hits += 1;
+    bossState.hp -= 1;
+
+    const isFever = bossState.combo >= 3;
+    const gain = isFever ? 4 : 2;
+    bossState.earnedCandies += gain;
+    progress.candies += gain;
+    persistProgress();
+
+    bossEl.comboPill.textContent = isFever ? `⚡ ${bossState.combo}필살!` : `🔥 ${bossState.combo}콤보`;
+    bossEl.comboPill.classList.toggle('show', bossState.combo >= 2);
+
+    bossEl.hero.classList.remove('cast');
+    void bossEl.hero.offsetWidth;
+    bossEl.hero.classList.add('cast');
+
+    spawnBossFx('boss-projectile', isFever ? '🌈' : '⭐');
+    setTimeout(() => {
+      if (!bossState.running) return;
+      spawnBossFx('boss-dmg-pop', isFever ? '크리티컬! -1' : '-1 💥');
+      bossEl.villain.classList.remove('boss-hit');
+      void bossEl.villain.offsetWidth;
+      bossEl.villain.classList.add('boss-hit');
+    }, 180);
+
+    if (isFever) playFever(progress.settings.sfx);
+    else playBossHit(bossState.combo, progress.settings.sfx);
+
+    spawnConfetti(isFever ? ['🔥', '⚡', 'HACHI', '⭐'] : ['⭐', '✨', '💥']);
+    updateBossHpUi();
+
+    const chant = getGugudanChant(q.dan, q.b);
+    bossEl.equation.textContent = `${q.dan} × ${q.b} = ${ans}`;
+    bossEl.villainMsg.textContent = BOSS_HURT_LINES[Math.floor(Math.random() * BOSS_HURT_LINES.length)];
+    bossEl.heroMsg.innerHTML = `${isFever ? '⚡ 필살기 명중!' : '명중!'} ${chant}! (+${HACHI_IMG}${gain})`;
+
+    if (progress.settings.voice) {
+      speakKorean(`${chant}! 명중!`, true);
+    }
+
+    bossState.queue.shift();
+    if (bossState.actionTimerId) clearTimeout(bossState.actionTimerId);
+    bossState.actionTimerId = setTimeout(() => {
+      bossState.actionTimerId = null;
+      if (!bossState.running) return;
+      if (bossState.hp <= 0) {
+        finishBossGame();
+      } else {
+        dealBossQuestion();
+      }
+    }, 480);
+  } else {
+    btn.classList.add('wrong-flash');
+    btn.disabled = true;
+    bossState.combo = 0;
+    bossState.mistakes += 1;
+    bossEl.comboPill.classList.remove('show');
+    playWrong(progress.settings.sfx);
+
+    const key = `${q.dan}×${q.b}`;
+    if (!bossState.mistakeMap.has(key)) {
+      bossState.mistakeMap.set(key, { dan: q.dan, b: q.b, ans });
+    }
+
+    spawnBossFx('boss-cloud-attack', '💨');
+    bossEl.hero.classList.remove('hurt');
+    void bossEl.hero.offsetWidth;
+    bossEl.hero.classList.add('hurt');
+    bossEl.villainMsg.textContent = '메롱~ 빗나갔지롱!';
+    bossEl.heroMsg.textContent = `앗! ${q.dan}개씩 ${q.b}묶음을 생각해 보고 다른 구슬을 눌러봐!`;
+  }
+}
+
+function finishBossGame() {
+  stopBossGame();
+  const th = STAR_THRESHOLDS.battle;
+  const stars = calcTimeStars(bossState.elapsedSec, th.s3, th.s2);
+  const banner = getTimeStarBannerData(bossState.elapsedSec, stars, th);
+  const pet = TABLE_MAP[bossState.dan] || TABLES[0];
+  const isNewPet = recordQuestStars(bossState.dan, 4, stars);
+
+  playFanfare(progress.settings.sfx);
+  spawnConfetti(['👑', '🎉', 'HACHI', '⭐', '💖']);
+  if (bossEl.villain) bossEl.villain.classList.add('boss-defeated');
+  if (bossEl.cage) bossEl.cage.classList.add('freed');
+  if (bossEl.cageLabel) bossEl.cageLabel.textContent = '고마워! 💖';
+  if (bossEl.villainMsg) bossEl.villainMsg.textContent = '으아앙~ 도망가자!';
+  if (bossEl.heroMsg) bossEl.heroMsg.textContent = `해냈어! ${pet.petName} 구출 성공!`;
+
+  bossState.actionTimerId = setTimeout(() => {
+    bossState.actionTimerId = null;
+    if (currentView !== 'boss') return;
+
+    bossEl.play.style.display = 'none';
+    bossEl.result.style.display = 'block';
+    bossEl.resNewBadge.style.display = isNewPet ? 'inline-block' : 'none';
+    bossEl.resPet.innerHTML = `<img src="./icons/hachiware.svg" alt="하치와레" /><span>💖</span><img src="${pet.petIcon}" alt="${pet.petName}" />`;
+    bossEl.resStars.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+    bossEl.resTimeBanner.className = `result-time-banner ${banner.tier}`;
+    bossEl.resTimeBanner.textContent = banner.text;
+    bossEl.resTitle.textContent = `${bossState.dan}단 보스 물리치기 성공!`;
+    bossEl.resCheer.textContent = pet.cheer;
+    bossEl.resTime.textContent = `${bossState.elapsedSec}초`;
+    bossEl.resHits.textContent = `${bossState.hits} / ${bossState.maxHp}`;
+    bossEl.resCombo.textContent = `🔥 ${bossState.maxCombo}`;
+    bossEl.resCandies.innerHTML = `${HACHI_IMG} +${bossState.earnedCandies}`;
+
+    if (bossState.mistakeMap.size > 0) {
+      bossEl.reviewBox.style.display = 'block';
+      bossEl.reviewList.innerHTML = '';
+      bossState.mistakeMap.forEach((m) => {
+        const pill = document.createElement('span');
+        pill.className = 'review-pill';
+        pill.textContent = `${m.dan} × ${m.b} = ${m.ans}`;
+        bossEl.reviewList.appendChild(pill);
+      });
+    } else {
+      bossEl.reviewBox.style.display = 'none';
+    }
+
+    if (bossState.dan < 9) {
+      bossEl.btnNext.style.display = 'inline-flex';
+      bossEl.btnNext.textContent = `➡️ ${bossState.dan + 1}단 탐험 출발!`;
+      bossEl.btnNext.onclick = () => {
+        playTap(progress.settings.sfx);
+        launchQuestStep(bossState.dan + 1, 1);
+      };
+    } else {
+      bossEl.btnNext.style.display = 'none';
+    }
+
+    bossEl.btnRetry.textContent = stars < 3 ? '🔄 별 3개 다시 도전!' : '🔄 다시 싸우기!';
+    bossEl.btnRetry.onclick = () => {
+      playTap(progress.settings.sfx);
+      startBossGame(bossState.dan, bossState.questCtx);
+    };
+  }, 620);
+}
+
+function startBossGame(dan, questCtx = null) {
+  stopBossGame();
+  const pet = TABLE_MAP[dan] || TABLES[0];
+  bossState.dan = dan;
+  bossState.questCtx = questCtx;
+  bossState.running = true;
+  bossState.locked = false;
+  bossState.maxHp = 9;
+  bossState.hp = 9;
+  bossState.queue = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).map((b) => ({ dan, b }));
+  bossState.hits = 0;
+  bossState.mistakes = 0;
+  bossState.combo = 0;
+  bossState.maxCombo = 0;
+  bossState.earnedCandies = 0;
+  bossState.elapsedSec = 0;
+  bossState.mistakeMap = new Map();
+
+  if (bossEl.titleDan) bossEl.titleDan.textContent = `${dan}단`;
+  if (bossEl.candies) bossEl.candies.textContent = String(progress.candies);
+  if (bossEl.petImg) {
+    bossEl.petImg.src = pet.petIcon;
+    bossEl.petImg.alt = pet.petName;
+  }
+  if (bossEl.cage) bossEl.cage.className = 'boss-cage';
+  if (bossEl.cageLabel) bossEl.cageLabel.textContent = '구해줘!';
+  if (bossEl.villain) bossEl.villain.className = 'boss-villain';
+  if (bossEl.villainMsg) bossEl.villainMsg.textContent = BOSS_TAUNTS[Math.floor(Math.random() * BOSS_TAUNTS.length)];
+  if (bossEl.heroMsg) bossEl.heroMsg.textContent = `정답 마법 구슬을 눌러 ${pet.petName}를 구해줘!`;
+  if (bossEl.comboPill) bossEl.comboPill.classList.remove('show');
+  if (bossEl.fxLayer) bossEl.fxLayer.innerHTML = '';
+
+  bossEl.play.style.display = 'flex';
+  bossEl.result.style.display = 'none';
+  updateBossHpUi();
+  updateBossStarBar();
+
+  showView('boss');
+  dealBossQuestion();
+
+  bossState.timerId = setInterval(() => {
+    if (!bossState.running || document.hidden) return;
+    bossState.elapsedSec += 1;
+    updateBossStarBar();
+  }, 1000);
+}
+
+document.getElementById('btn-boss-back').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  stopBossGame();
+  goHomeFromUi();
+});
+
+document.getElementById('btn-boss-home').addEventListener('click', () => {
+  playTap(progress.settings.sfx);
+  stopBossGame();
+  goHomeFromUi();
+});
+
+document.getElementById('btn-boss-speak').addEventListener('click', () => {
+  if (!bossState.running || bossState.queue.length === 0) return;
+  const q = bossState.queue[0];
+  unlockAudio();
+  speakKorean(getGugudanPromptSpeech(q.dan, q.b), true);
 });
 
 // ==================== PAIR-MATCHING MEMORY GAME ====================
