@@ -3100,7 +3100,7 @@ button:active {
 .quest-river-scene {
   position: relative;
   width: 100%;
-  height: 390px;
+  height: 430px;
   margin-top: 10px;
   border-radius: 18px;
   background: linear-gradient(180deg, #E0F2FE 0%, #BAE6FD 50%, #7DD3FC 100%);

@@ -532,10 +532,10 @@ function renderPetImg(info) {
 }
 
 const QUEST_STEP_DEFS = [
-  { step: 1, label: '노래', icon: '🎵', left: 26, top: 20 },
-  { step: 2, label: '점프', icon: '🐰', left: 72, top: 41 },
-  { step: 3, label: '짝꿍', icon: '🃏', left: 28, top: 62 },
-  { step: 4, label: '구출!', icon: '👑', left: 72, top: 81 }
+  { step: 1, label: '노래', icon: '🎵', left: 26, top: 25 },
+  { step: 2, label: '점프', icon: '🐰', left: 72, top: 46 },
+  { step: 3, label: '짝꿍', icon: '🃏', left: 28, top: 66 },
+  { step: 4, label: '구출!', icon: '👑', left: 72, top: 85 }
 ];
 
 function renderQuestMap() {
@@ -623,14 +623,14 @@ function renderQuestMap() {
     const sceneWrap = document.createElement('div');
     sceneWrap.className = 'quest-river-scene';
     sceneWrap.innerHTML = `
-      <svg class="quest-river-svg" viewBox="0 0 320 390" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M 38 -10 C 12 65, 290 95, 276 185 C 262 275, 24 275, 62 400" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="56" stroke-linecap="round" />
-        <path d="M 83 78 C 165 78, 230 104, 230 160 C 230 212, 90 192, 90 242 C 90 292, 165 316, 230 316" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="5" stroke-dasharray="10 10" stroke-linecap="round" />
-        <circle cx="46" cy="148" r="4" fill="rgba(255,255,255,0.55)" />
-        <circle cx="274" cy="242" r="5" fill="rgba(255,255,255,0.55)" />
-        <path d="M 136 120 Q 146 113 156 120" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2.5" stroke-linecap="round" />
-        <path d="M 178 216 Q 188 209 198 216" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2.5" stroke-linecap="round" />
-        <path d="M 134 328 Q 144 321 154 328" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2.5" stroke-linecap="round" />
+      <svg class="quest-river-svg" viewBox="0 0 320 430" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M 38 -10 C 12 85, 290 120, 276 215 C 262 305, 24 305, 62 440" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="56" stroke-linecap="round" />
+        <path d="M 83 108 C 165 108, 230 138, 230 198 C 230 252, 90 232, 90 284 C 90 338, 165 366, 230 366" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="5" stroke-dasharray="10 10" stroke-linecap="round" />
+        <circle cx="46" cy="182" r="4" fill="rgba(255,255,255,0.55)" />
+        <circle cx="274" cy="276" r="5" fill="rgba(255,255,255,0.55)" />
+        <path d="M 136 156 Q 146 149 156 156" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2.5" stroke-linecap="round" />
+        <path d="M 178 256 Q 188 249 198 256" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2.5" stroke-linecap="round" />
+        <path d="M 134 374 Q 144 367 154 374" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2.5" stroke-linecap="round" />
       </svg>
       <div class="quest-goal-pet${bossDone ? ' rescued' : ''}">
         <img src="${t.petIcon}" alt="${t.petName}" />
