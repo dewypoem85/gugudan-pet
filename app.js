@@ -57,6 +57,12 @@ import {
   buildSyllableBlocks
 } from './korean.js';
 import {
+  VERTICAL_LEVELS,
+  generateVerticalProblem,
+  getVerticalSpeech,
+  getVerticalStepHint
+} from './vertical.js';
+import {
   unlockAudio,
   playTap,
   playCorrect,
@@ -106,6 +112,8 @@ const magicState = {
 
 const views = {
   landing: document.getElementById('view-landing'),
+  mathHub: document.getElementById('view-math-hub'),
+  artHub: document.getElementById('view-art-hub'),
   home: document.getElementById('view-home'),
   mix: document.getElementById('view-mix'),
   play: document.getElementById('view-play'),
@@ -121,16 +129,20 @@ const views = {
   boss: document.getElementById('view-boss'),
   clock: document.getElementById('view-clock'),
   piano: document.getElementById('view-piano'),
-  korean: document.getElementById('view-korean')
+  korean: document.getElementById('view-korean'),
+  vertical: document.getElementById('view-vertical')
 };
 
 const el = {
   landingCandies: document.getElementById('landing-candies'),
+  landingMathStars: document.getElementById('landing-math-stars'),
   landingStars: document.getElementById('landing-stars'),
   landingPets: document.getElementById('landing-pets'),
   landingWords: document.getElementById('landing-words'),
   landingArtworks: document.getElementById('landing-artworks'),
+  hubArtworks: document.getElementById('hub-artworks'),
   landingClock: document.getElementById('landing-clock'),
+  landingVertical: document.getElementById('landing-vertical'),
   landingPiano: document.getElementById('landing-piano'),
   landingKorean: document.getElementById('landing-korean'),
   btnLandingSfx: document.getElementById('btn-landing-sfx'),
@@ -300,6 +312,12 @@ function syncCandyDisplays() {
   if (korC) korC.textContent = val;
   const bossC = document.getElementById('boss-candies');
   if (bossC) bossC.textContent = val;
+  const mathHubC = document.getElementById('math-hub-candies');
+  if (mathHubC) mathHubC.textContent = val;
+  const artHubC = document.getElementById('art-hub-candies');
+  if (artHubC) artHubC.textContent = val;
+  const vertC = document.getElementById('vertical-candies');
+  if (vertC) vertC.textContent = val;
 }
 
 function persistProgress() {
@@ -618,6 +636,9 @@ function showView(name, pushHistory = true) {
     if (typeof stopDictationAudio === 'function') stopDictationAudio();
     if (currentView === 'korean') stopKoreanSpeech();
   }
+  if (name !== 'vertical' && typeof stopVerticalTimers === 'function') {
+    stopVerticalTimers();
+  }
   currentView = name;
   Object.entries(views).forEach(([key, node]) => {
     node.classList.toggle('active', key === name);
@@ -631,17 +652,47 @@ function showView(name, pushHistory = true) {
 
 function renderLanding() {
   const totalStars = getTotalStars();
+  const artworkCount = String((progress.artworks || []).length);
   if (el.landingCandies) el.landingCandies.textContent = String(progress.candies);
+  if (el.landingMathStars) el.landingMathStars.textContent = String(totalStars);
   if (el.landingStars) el.landingStars.textContent = String(totalStars);
   if (el.landingPets) el.landingPets.textContent = String(progress.rescuedPets.length);
   if (el.landingWords) el.landingWords.textContent = String((progress.savedEnglishWords || []).length);
-  if (el.landingArtworks) el.landingArtworks.textContent = String((progress.artworks || []).length);
+  if (el.landingArtworks) el.landingArtworks.textContent = artworkCount;
+  if (el.hubArtworks) el.hubArtworks.textContent = artworkCount;
   if (el.landingClock) el.landingClock.textContent = String(progress.clockSolved || 0);
+  if (el.landingVertical) el.landingVertical.textContent = String(progress.verticalSolved || 0);
   if (el.landingPiano) el.landingPiano.textContent = String(progress.pianoCleared || 0);
   if (el.landingKorean) el.landingKorean.textContent = String(progress.koreanSolved || 0);
   if (el.btnLandingSfx) {
     el.btnLandingSfx.textContent = progress.settings.sfx ? '🔊' : '🔇';
     el.btnLandingSfx.classList.toggle('off', !progress.settings.sfx);
+  }
+}
+
+function goMathHubFromUi() {
+  clearSessionTimers();
+  session = null;
+  el.stageCard.classList.remove('fever');
+  stopSong(false);
+  if (typeof stopVerticalTimers === 'function') stopVerticalTimers();
+  stopKoreanSpeech();
+  renderLanding();
+  showView('mathHub', false);
+  if (history.state && history.state.view !== 'mathHub') {
+    history.replaceState({ view: 'mathHub' }, '');
+  }
+}
+
+function goArtHubFromUi() {
+  clearSessionTimers();
+  session = null;
+  el.stageCard.classList.remove('fever');
+  stopSong(false);
+  renderLanding();
+  showView('artHub', false);
+  if (history.state && history.state.view !== 'artHub') {
+    history.replaceState({ view: 'artHub' }, '');
   }
 }
 
@@ -2439,13 +2490,14 @@ window.addEventListener('popstate', (e) => {
     clearSessionTimers();
     session = null;
     el.stageCard.classList.remove('fever');
-    const validTargets = ['home', 'song', 'mix', 'collection', 'magic', 'balloon', 'english', 'drawing', 'bridge', 'match', 'clock', 'piano', 'korean'];
+    const validTargets = ['mathHub', 'artHub', 'home', 'song', 'mix', 'collection', 'magic', 'balloon', 'english', 'drawing', 'bridge', 'match', 'clock', 'piano', 'korean', 'vertical'];
     if (target === 'boss') {
       renderHome();
       showView('home', false);
     } else if (validTargets.includes(target)) {
       showView(target, false);
-      if (target === 'home') renderHome();
+      if (target === 'mathHub' || target === 'artHub') renderLanding();
+      else if (target === 'home') renderHome();
       else if (target === 'song') renderSongUI();
       else if (target === 'balloon') renderBalloonSetup();
       else if (target === 'bridge') renderBridgeSetup();
@@ -2461,6 +2513,7 @@ window.addEventListener('popstate', (e) => {
       else if (target === 'clock') renderClockView();
       else if (target === 'piano') renderPianoView();
       else if (target === 'korean') renderKoreanView();
+      else if (target === 'vertical') startVerticalRound(false);
     } else {
       renderLanding();
       showView('landing', false);
@@ -3167,7 +3220,7 @@ document.getElementById('btn-eng-key-clear').addEventListener('click', () => {
 
 document.getElementById('btn-home-to-landing').addEventListener('click', () => {
   playTap(progress.settings.sfx);
-  goLandingFromUi();
+  goMathHubFromUi();
 });
 
 document.getElementById('btn-eng-back').addEventListener('click', () => {
@@ -3837,7 +3890,7 @@ document.getElementById('btn-go-drawing').addEventListener('click', () => {
 document.getElementById('btn-draw-back').addEventListener('click', () => {
   playTap(progress.settings.sfx);
   stopMuseumLoop();
-  goLandingFromUi();
+  goArtHubFromUi();
 });
 
 document.querySelectorAll('[data-dtab]').forEach((btn) => {
@@ -5329,7 +5382,7 @@ document.getElementById('btn-go-clock').addEventListener('click', () => {
 });
 document.getElementById('btn-clock-back').addEventListener('click', () => {
   playTap(progress.settings.sfx);
-  goLandingFromUi();
+  goMathHubFromUi();
 });
 document.querySelectorAll('.clock-tab').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -5539,7 +5592,7 @@ document.getElementById('btn-go-piano').addEventListener('click', () => {
 document.getElementById('btn-piano-back').addEventListener('click', () => {
   playTap(progress.settings.sfx);
   stopPianoDemo();
-  goLandingFromUi();
+  goArtHubFromUi();
 });
 document.querySelectorAll('.piano-tab').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -5970,6 +6023,480 @@ document.getElementById('btn-kor-dict-next').addEventListener('click', () => {
   korState.dictIdx += 1;
   loadDictationQuestion();
 });
+
+// Subject hubs (v39)
+const btnSubjectMath = document.getElementById('btn-subject-math');
+if (btnSubjectMath) {
+  btnSubjectMath.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    renderLanding();
+    showView('mathHub');
+  });
+}
+const btnSubjectArt = document.getElementById('btn-subject-art');
+if (btnSubjectArt) {
+  btnSubjectArt.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    renderLanding();
+    showView('artHub');
+  });
+}
+const btnMathHubBack = document.getElementById('btn-math-hub-back');
+if (btnMathHubBack) {
+  btnMathHubBack.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    goLandingFromUi();
+  });
+}
+const btnArtHubBack = document.getElementById('btn-art-hub-back');
+if (btnArtHubBack) {
+  btnArtHubBack.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    goLandingFromUi();
+  });
+}
+
+// =========================================================
+// v39: VERTICAL MATH GAME (세로셈 놀이)
+// =========================================================
+const vertState = {
+  level: 'grade1_easy',
+  opMode: 'add',
+  total: 5,
+  index: 0,
+  problems: [],
+  current: null,
+  step: 'ones', // 'ones' | 'tens'
+  enteredOnes: null,
+  enteredTens: null,
+  borrowed: false,
+  showHint: false,
+  missesOnProb: 0,
+  totalMistakes: 0,
+  locked: false,
+  startedAt: 0,
+  timerId: null,
+  nextTimerId: null,
+  roundCandies: 0
+};
+
+const vertEl = {
+  playArea: document.getElementById('vert-play-area'),
+  resultCard: document.getElementById('vert-result-card'),
+  progress: document.getElementById('vert-progress'),
+  timer: document.getElementById('vert-timer'),
+  starPreview: document.getElementById('vert-star-preview'),
+  stepBadge: document.getElementById('vert-step-badge'),
+  btnSpeak: document.getElementById('btn-vert-speak'),
+  btnHint: document.getElementById('btn-vert-hint'),
+  btnBorrow: document.getElementById('btn-vert-borrow'),
+  grid: document.getElementById('vert-grid'),
+  carryTens: document.getElementById('vert-carry-tens'),
+  carryOnes: document.getElementById('vert-carry-ones'),
+  aTens: document.getElementById('vert-a-tens'),
+  aOnes: document.getElementById('vert-a-ones'),
+  opSign: document.getElementById('vert-op-sign'),
+  bTens: document.getElementById('vert-b-tens'),
+  bOnes: document.getElementById('vert-b-ones'),
+  ansTens: document.getElementById('vert-ans-tens'),
+  ansOnes: document.getElementById('vert-ans-ones'),
+  visualHint: document.getElementById('vert-visual-hint'),
+  feedback: document.getElementById('vert-feedback'),
+  feedbackText: document.getElementById('vert-feedback-text'),
+  resStars: document.getElementById('vert-res-stars'),
+  resTitle: document.getElementById('vert-res-title'),
+  resSummary: document.getElementById('vert-res-summary')
+};
+
+function stopVerticalTimers() {
+  if (vertState.timerId) {
+    clearInterval(vertState.timerId);
+    vertState.timerId = null;
+  }
+  if (vertState.nextTimerId) {
+    clearTimeout(vertState.nextTimerId);
+    vertState.nextTimerId = null;
+  }
+  stopKoreanSpeech();
+}
+
+function updateVerticalTimerUi() {
+  const lv = VERTICAL_LEVELS[vertState.level] || VERTICAL_LEVELS.grade1_easy;
+  const elapsed = Math.max(0, Math.floor((Date.now() - vertState.startedAt) / 1000));
+  if (vertEl.timer) vertEl.timer.textContent = `⏱️ ${elapsed}초`;
+  const stars = calcTimeStars(elapsed, lv.s3, lv.s2);
+  if (vertEl.starPreview) {
+    vertEl.starPreview.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+  }
+}
+
+function setVerticalFeedback(text, tone = '') {
+  if (vertEl.feedbackText) vertEl.feedbackText.textContent = text;
+  if (vertEl.feedback) {
+    vertEl.feedback.classList.remove('good', 'warn');
+    if (tone) vertEl.feedback.classList.add(tone);
+  }
+}
+
+function buildHintRowHtml(num, tens, ones, emoji) {
+  const rods = Array.from({ length: tens }, () => '<span class="vert-ten-rod">10</span>').join('');
+  const dots = Array.from({ length: ones }, () => `<span class="vert-one-dot">${emoji}</span>`).join('');
+  return `<div class="vert-hint-row"><span class="vert-hint-num">${num}</span>${rods}${dots}</div>`;
+}
+
+function renderVerticalHint() {
+  const prob = vertState.current;
+  if (!vertEl.visualHint || !prob) return;
+  if (!vertState.showHint) {
+    vertEl.visualHint.style.display = 'none';
+    vertEl.visualHint.innerHTML = '';
+    return;
+  }
+  const rowA = buildHintRowHtml(prob.a, prob.aTens, prob.aOnes, prob.hintEmoji);
+  const rowB = buildHintRowHtml(prob.b, prob.bTens, prob.bOnes, prob.hintEmoji);
+  let tip = getVerticalStepHint(prob, vertState.step, vertState.borrowed);
+  if (prob.hasCarry && prob.op === '+') {
+    tip = `${prob.hintEmoji} 낱개가 ${prob.aOnes + prob.bOnes}개! 10개를 묶어서 십의 자리 ①로 올려줘!`;
+  } else if (prob.hasBorrow && prob.op === '-') {
+    tip = `낱개가 모자랄 땐 파란 10막대 1개를 풀어 낱개 10개로 빌려와!`;
+  }
+  vertEl.visualHint.innerHTML = `${rowA}<div class="vert-hint-row"><span class="vert-hint-num">${prob.op}</span><span style="color:#6B7280;font-weight:700;">${prob.op === '+' ? '모아 보면?' : '덜어내면?'}</span></div>${rowB}<div class="vert-hint-tip">💡 ${tip}</div>`;
+  vertEl.visualHint.style.display = 'flex';
+}
+
+function updateVerticalControlPills() {
+  document.querySelectorAll('.vert-lv-btn').forEach((btn) => {
+    btn.classList.toggle('active-pill', btn.dataset.vlv === vertState.level);
+  });
+  document.querySelectorAll('.vert-op-btn').forEach((btn) => {
+    btn.classList.toggle('active-pill', btn.dataset.vop === vertState.opMode);
+  });
+}
+
+function renderVerticalProblem(speakNow = true) {
+  const prob = vertState.current;
+  if (!prob || !vertEl.grid) return;
+
+  vertEl.progress.textContent = `문제 ${vertState.index + 1} / ${vertState.total}`;
+  vertEl.grid.classList.toggle('one-digit', !prob.isTwoDigit);
+
+  vertEl.aTens.classList.remove('borrowed-strike');
+  vertEl.aTens.textContent = prob.isTwoDigit ? String(prob.aTens) : '';
+  vertEl.aOnes.textContent = String(prob.aOnes);
+  vertEl.opSign.textContent = prob.op;
+  vertEl.bTens.textContent = prob.isTwoDigit && prob.bTens > 0 ? String(prob.bTens) : '';
+  vertEl.bOnes.textContent = String(prob.bOnes);
+
+  vertEl.carryTens.innerHTML = '';
+  vertEl.carryOnes.innerHTML = '';
+
+  if (vertState.borrowed && prob.hasBorrow) {
+    vertEl.aTens.classList.add('borrowed-strike');
+    vertEl.carryTens.innerHTML = `<span class="vert-carry-badge borrow-left">${prob.aTens - 1}</span>`;
+    vertEl.carryOnes.innerHTML = '<span class="vert-carry-badge borrow-ten">+10</span>';
+  } else if (prob.hasCarry && vertState.step === 'tens') {
+    vertEl.carryTens.innerHTML = '<span class="vert-carry-badge">①</span>';
+  }
+
+  vertEl.ansTens.textContent = vertState.enteredTens !== null ? String(vertState.enteredTens) : '';
+  vertEl.ansOnes.textContent = vertState.enteredOnes !== null ? String(vertState.enteredOnes) : '';
+
+  vertEl.ansTens.classList.remove('active-slot', 'done-slot', 'wrong-slot');
+  vertEl.ansOnes.classList.remove('active-slot', 'done-slot', 'wrong-slot');
+
+  if (vertState.enteredOnes !== null) {
+    vertEl.ansOnes.classList.add('done-slot');
+  }
+  if (vertState.enteredTens !== null) {
+    vertEl.ansTens.classList.add('done-slot');
+  }
+
+  if (vertState.step === 'ones') {
+    vertEl.ansOnes.classList.add('active-slot');
+    vertEl.stepBadge.textContent = prob.isTwoDigit ? '👇 일의 자리 먼저!' : '👇 답을 골라봐!';
+    vertEl.stepBadge.classList.remove('tens-step');
+  } else {
+    vertEl.ansTens.classList.add('active-slot');
+    vertEl.stepBadge.textContent = '👈 이제 십의 자리!';
+    vertEl.stepBadge.classList.add('tens-step');
+  }
+
+  if (vertEl.btnBorrow) {
+    vertEl.btnBorrow.style.display = prob.hasBorrow && !vertState.borrowed ? 'inline-flex' : 'none';
+  }
+  if (vertEl.btnHint) {
+    vertEl.btnHint.classList.toggle('active-pill', vertState.showHint);
+  }
+
+  renderVerticalHint();
+
+  if (speakNow && progress.settings.voice) {
+    speakKorean(getVerticalSpeech(prob), { rate: 0.95 });
+  }
+}
+
+function activateVerticalBorrow() {
+  const prob = vertState.current;
+  if (!prob || !prob.hasBorrow || vertState.borrowed || vertState.locked) return;
+  vertState.borrowed = true;
+  playMagicSparkle(progress.settings.sfx);
+  renderVerticalProblem(false);
+  setVerticalFeedback(
+    `십의 자리에서 10을 빌려왔어! 이제 ${10 + prob.aOnes} - ${prob.bOnes}를 계산해 봐!`,
+    'warn'
+  );
+}
+
+function shakeVerticalSlot(slotEl) {
+  if (!slotEl) return;
+  slotEl.classList.remove('wrong-slot');
+  void slotEl.offsetWidth;
+  slotEl.classList.add('wrong-slot');
+}
+
+function finishVerticalRound() {
+  stopVerticalTimers();
+  const lv = VERTICAL_LEVELS[vertState.level] || VERTICAL_LEVELS.grade1_easy;
+  const elapsed = Math.max(1, Math.floor((Date.now() - vertState.startedAt) / 1000));
+  const stars = calcTimeStars(elapsed, lv.s3, lv.s2);
+  const bonus = 5;
+  progress.candies = (Number(progress.candies) || 0) + bonus;
+  vertState.roundCandies += bonus;
+  persistProgress();
+
+  playFanfare(progress.settings.sfx);
+  if (vertEl.playArea) vertEl.playArea.style.display = 'none';
+  if (vertEl.resultCard) vertEl.resultCard.style.display = 'block';
+  if (vertEl.resStars) vertEl.resStars.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+  if (vertEl.resTitle) {
+    vertEl.resTitle.textContent = stars === 3 ? '완벽해! 세로셈 천재!' : stars === 2 ? '멋져! 아주 잘했어!' : '끝까지 완주 성공!';
+  }
+  if (vertEl.resSummary) {
+    vertEl.resSummary.innerHTML =
+      `${lv.label} · ${vertState.total}문제 모두 해결!<br>` +
+      `⏱️ 걸린 시간: <b>${elapsed}초</b> · 실수: <b>${vertState.totalMistakes}번</b><br>` +
+      `🎁 보너스 포함 하치와레 <b>+${vertState.roundCandies}</b>개 획득!`;
+  }
+}
+
+function completeVerticalProblem() {
+  const prob = vertState.current;
+  vertState.locked = true;
+  vertState.roundCandies += 2;
+  progress.candies = (Number(progress.candies) || 0) + 2;
+  progress.verticalSolved = (Number(progress.verticalSolved) || 0) + 1;
+  persistProgress();
+
+  playCorrect(progress.settings.sfx);
+  setVerticalFeedback(`정답! ${prob.a} ${prob.op} ${prob.b} = ${prob.answer} 🎉 하치와레 +2`, 'good');
+
+  vertState.nextTimerId = setTimeout(() => {
+    vertState.nextTimerId = null;
+    vertState.index += 1;
+    if (vertState.index >= vertState.total) {
+      finishVerticalRound();
+      return;
+    }
+    vertState.current = vertState.problems[vertState.index];
+    vertState.step = 'ones';
+    vertState.enteredOnes = null;
+    vertState.enteredTens = null;
+    vertState.borrowed = false;
+    vertState.showHint = false;
+    vertState.missesOnProb = 0;
+    vertState.locked = false;
+    renderVerticalProblem(true);
+    setVerticalFeedback(
+      vertState.current.isTwoDigit
+        ? '오른쪽 주황색 일의 자리부터 눌러봐!'
+        : '정답 숫자를 아래에서 톡! 눌러봐!'
+    );
+  }, 950);
+}
+
+function handleVerticalDigit(digit) {
+  const prob = vertState.current;
+  if (!prob || vertState.locked) return;
+
+  if (vertState.step === 'ones') {
+    if (digit === prob.ansOnes) {
+      vertState.enteredOnes = digit;
+      vertEl.ansOnes.textContent = String(digit);
+      vertEl.ansOnes.classList.remove('active-slot', 'wrong-slot');
+      vertEl.ansOnes.classList.add('done-slot');
+
+      if (!prob.isTwoDigit || prob.ansTens === 0) {
+        if (prob.isTwoDigit && prob.ansTens === 0) {
+          vertEl.ansTens.textContent = '';
+          vertEl.ansTens.classList.remove('active-slot');
+        }
+        completeVerticalProblem();
+        return;
+      }
+
+      vertState.step = 'tens';
+      playMagicSparkle(progress.settings.sfx);
+      renderVerticalProblem(false);
+      if (prob.hasCarry) {
+        setVerticalFeedback(`받아올림! 10이 십의 자리 ①로 올라갔어! 이제 ① + ${prob.aTens} + ${prob.bTens}를 더해 봐!`, 'good');
+      } else if (prob.hasBorrow && vertState.borrowed) {
+        setVerticalFeedback(`일의 자리 성공! 십의 자리는 ${prob.aTens - 1} - ${prob.bTens} = 얼마일까?`, 'good');
+      } else {
+        setVerticalFeedback(`좋아! 이제 파란색 십의 자리를 눌러봐!`, 'good');
+      }
+      return;
+    }
+
+    vertState.missesOnProb += 1;
+    vertState.totalMistakes += 1;
+    playWrong(progress.settings.sfx);
+    shakeVerticalSlot(vertEl.ansOnes);
+    if (prob.hasBorrow && !vertState.borrowed) {
+      activateVerticalBorrow();
+      return;
+    }
+    if (vertState.missesOnProb >= 2) {
+      vertState.showHint = true;
+      renderVerticalHint();
+    }
+    setVerticalFeedback(getVerticalStepHint(prob, 'ones', vertState.borrowed), 'warn');
+    return;
+  }
+
+  // tens step
+  if (digit === prob.ansTens) {
+    vertState.enteredTens = digit;
+    vertEl.ansTens.textContent = String(digit);
+    vertEl.ansTens.classList.remove('active-slot', 'wrong-slot');
+    vertEl.ansTens.classList.add('done-slot');
+    completeVerticalProblem();
+    return;
+  }
+
+  vertState.missesOnProb += 1;
+  vertState.totalMistakes += 1;
+  playWrong(progress.settings.sfx);
+  shakeVerticalSlot(vertEl.ansTens);
+  if (vertState.missesOnProb >= 2) {
+    vertState.showHint = true;
+    renderVerticalHint();
+  }
+  setVerticalFeedback(getVerticalStepHint(prob, 'tens', vertState.borrowed), 'warn');
+}
+
+function startVerticalRound(speakFirst = true) {
+  stopVerticalTimers();
+  const seen = new Set();
+  const problems = [];
+  for (let i = 0; i < vertState.total; i++) {
+    let p = generateVerticalProblem(vertState.level, vertState.opMode);
+    let guard = 0;
+    while (seen.has(`${p.a}${p.op}${p.b}`) && guard < 20) {
+      p = generateVerticalProblem(vertState.level, vertState.opMode);
+      guard += 1;
+    }
+    seen.add(`${p.a}${p.op}${p.b}`);
+    problems.push(p);
+  }
+
+  vertState.problems = problems;
+  vertState.index = 0;
+  vertState.current = problems[0];
+  vertState.step = 'ones';
+  vertState.enteredOnes = null;
+  vertState.enteredTens = null;
+  vertState.borrowed = false;
+  vertState.showHint = false;
+  vertState.missesOnProb = 0;
+  vertState.totalMistakes = 0;
+  vertState.locked = false;
+  vertState.roundCandies = 0;
+  vertState.startedAt = Date.now();
+
+  updateVerticalControlPills();
+  if (vertEl.resultCard) vertEl.resultCard.style.display = 'none';
+  if (vertEl.playArea) vertEl.playArea.style.display = 'block';
+
+  updateVerticalTimerUi();
+  vertState.timerId = setInterval(updateVerticalTimerUi, 1000);
+  renderVerticalProblem(speakFirst);
+  setVerticalFeedback(
+    vertState.current.isTwoDigit
+      ? '오른쪽 주황색 일의 자리부터 눌러봐!'
+      : '정답 숫자를 아래에서 톡! 눌러봐!'
+  );
+}
+
+const btnGoVertical = document.getElementById('btn-go-vertical');
+if (btnGoVertical) {
+  btnGoVertical.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    showView('vertical');
+    startVerticalRound(true);
+  });
+}
+const btnVerticalBack = document.getElementById('btn-vertical-back');
+if (btnVerticalBack) {
+  btnVerticalBack.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    stopVerticalTimers();
+    goMathHubFromUi();
+  });
+}
+document.querySelectorAll('.vert-lv-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    vertState.level = btn.dataset.vlv;
+    startVerticalRound(true);
+  });
+});
+document.querySelectorAll('.vert-op-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    vertState.opMode = btn.dataset.vop;
+    startVerticalRound(true);
+  });
+});
+if (vertEl.btnSpeak) {
+  vertEl.btnSpeak.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    if (vertState.current) speakKorean(getVerticalSpeech(vertState.current), { rate: 0.92 });
+  });
+}
+if (vertEl.btnHint) {
+  vertEl.btnHint.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    vertState.showHint = !vertState.showHint;
+    vertEl.btnHint.classList.toggle('active-pill', vertState.showHint);
+    renderVerticalHint();
+  });
+}
+if (vertEl.btnBorrow) {
+  vertEl.btnBorrow.addEventListener('click', () => {
+    activateVerticalBorrow();
+  });
+}
+document.querySelectorAll('.vert-key').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    handleVerticalDigit(Number(btn.dataset.vdigit));
+  });
+});
+const btnVertAgain = document.getElementById('btn-vert-again');
+if (btnVertAgain) {
+  btnVertAgain.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    startVerticalRound(true);
+  });
+}
+const btnVertDone = document.getElementById('btn-vert-done');
+if (btnVertDone) {
+  btnVertDone.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    stopVerticalTimers();
+    goMathHubFromUi();
+  });
+}
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
