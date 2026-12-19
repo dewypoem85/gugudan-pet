@@ -3097,136 +3097,194 @@ button:active {
   box-shadow: 0 2px 0 #D97706;
 }
 
-.quest-steps-path {
+.quest-river-scene {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 12px;
+  width: 100%;
+  height: 390px;
+  margin-top: 10px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #E0F2FE 0%, #BAE6FD 50%, #7DD3FC 100%);
+  border: 2.5px solid #7DD3FC;
+  overflow: hidden;
+  box-shadow: inset 0 0 22px rgba(255, 255, 255, 0.45);
 }
 
-.quest-steps-path::before {
-  content: "";
+.quest-river-svg {
   position: absolute;
-  top: 22px;
-  bottom: 22px;
-  left: 50%;
-  transform: translateX(-50%);
-  border-left: 3px dashed rgba(148, 163, 184, 0.55);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
   z-index: 0;
 }
 
-.quest-step-row {
-  position: relative;
+.quest-goal-pet {
+  position: absolute;
+  left: 24%;
+  top: 84%;
+  transform: translate(-50%, -50%);
   display: flex;
-  z-index: 1;
-}
-
-.quest-step-row.pos-0 { justify-content: center; }
-.quest-step-row.pos-1 { justify-content: flex-start; padding-left: 12px; }
-.quest-step-row.pos-2 { justify-content: flex-end; padding-right: 12px; }
-.quest-step-row.pos-3 { justify-content: center; }
-
-.quest-stone-btn {
-  width: 82%;
-  max-width: 264px;
-  background: #FFFFFF;
-  border: 2.5px solid var(--border-soft);
-  border-radius: 20px;
-  padding: 8px 11px;
-  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  text-align: left;
-  box-shadow: 0 5px 0 #DFC6A6;
+  gap: 2px;
+  z-index: 2;
+  pointer-events: none;
 }
 
-.quest-stone-btn.done {
-  border-color: #22C55E;
-  box-shadow: 0 5px 0 #16A34A;
+.quest-goal-pet img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 4px rgba(14, 116, 144, 0.25));
 }
 
-.quest-stone-btn.current {
-  border-color: #FF8A4C;
-  box-shadow: 0 5px 0 #E06626, 0 0 0 4px rgba(255, 138, 76, 0.22);
+.quest-goal-pet span {
+  font-size: 0.72rem;
+  color: #0369A1;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid #7DD3FC;
+  padding: 1px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
 }
 
-.quest-stone-btn.locked {
-  background: rgba(255, 255, 255, 0.72);
-  border-color: #CBD5E1;
-  box-shadow: 0 3px 0 #CBD5E1;
-  opacity: 0.72;
+.quest-goal-pet.rescued span {
+  color: #BE185D;
+  border-color: #F9A8D4;
 }
 
-.quest-stone-circle {
+.quest-pebble-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 3;
+}
+
+.quest-walker {
+  position: absolute;
+  bottom: calc(100% - 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  z-index: 5;
+  animation: walkerBounce 1.35s ease-in-out infinite;
+}
+
+.quest-walker img {
   width: 40px;
   height: 40px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.25rem;
-  flex-shrink: 0;
-  background: #FFF7ED;
-  border: 2px solid #FDBA74;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.22));
 }
 
-.quest-stone-btn.done .quest-stone-circle {
-  background: #DCFCE7;
-  border-color: #4ADE80;
-}
-
-.quest-stone-btn.current .quest-stone-circle {
-  background: #FF8A4C;
-  border-color: #FFFFFF;
+.quest-walker-tag {
+  font-size: 0.68rem;
   color: #FFFFFF;
-  animation: questFloat 1.6s ease-in-out infinite;
+  background: #FF6D3F;
+  border: 1.5px solid #FFFFFF;
+  border-radius: 999px;
+  padding: 0 6px;
+  line-height: 1.3;
+  margin-bottom: -3px;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.16);
 }
 
-.quest-stone-btn.locked .quest-stone-circle {
-  background: #E2E8F0;
-  border-color: #CBD5E1;
+@keyframes walkerBounce {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -6px); }
 }
 
-@keyframes questFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-
-.quest-stone-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.quest-stone-title {
-  font-size: 0.92rem;
-  color: var(--text-main);
-  line-height: 1.15;
-}
-
-.quest-stone-meta {
+.quest-pebble-btn {
+  width: 68px;
+  height: 52px;
+  border-radius: 50% / 44%;
+  border: 3px solid #E5CFAF;
+  background: linear-gradient(180deg, #FFFDF7 0%, #FDECCB 100%);
+  box-shadow: 0 7px 0 #C8A67D, 0 10px 14px rgba(14, 116, 144, 0.28);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-top: 3px;
-  font-size: 0.75rem;
-  color: var(--text-sub);
+  justify-content: center;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
 
-.quest-stone-stars {
-  font-size: 0.85rem;
-  letter-spacing: 1px;
+.quest-pebble-btn .quest-pebble-icon {
+  font-size: 1.45rem;
+  line-height: 1;
 }
 
-.quest-tag-now {
-  color: #EA580C;
-  font-weight: 700;
+.quest-pebble-btn.done {
+  border-color: #22C55E;
+  background: linear-gradient(180deg, #F0FDF4 0%, #BBF7D0 100%);
+  box-shadow: 0 7px 0 #16A34A, 0 10px 14px rgba(22, 163, 74, 0.25);
 }
 
-.quest-tag-retry {
+.quest-pebble-btn.current {
+  border-color: #FF8A4C;
+  background: linear-gradient(180deg, #FFFBEB 0%, #FDE68A 100%);
+  box-shadow: 0 7px 0 #D97706, 0 0 0 5px rgba(255, 138, 76, 0.34), 0 11px 16px rgba(14, 116, 144, 0.26);
+}
+
+.quest-pebble-btn.locked {
+  border-color: #CBD5E1;
+  background: linear-gradient(180deg, #F1F5F9 0%, #CBD5E1 100%);
+  box-shadow: 0 5px 0 #94A3B8;
+  opacity: 0.8;
+}
+
+.quest-pebble-btn.hop-launch {
+  transform: translateY(-8px) scale(1.08);
+}
+
+.quest-pebble-btn.pebble-shake {
+  animation: gentleShake 0.32s ease;
+}
+
+.quest-pebble-stars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 9px;
+  background: rgba(255, 255, 255, 0.88);
+  border-radius: 999px;
+  padding: 0 7px;
+  line-height: 1.2;
+  box-shadow: 0 2px 4px rgba(14, 116, 144, 0.14);
+}
+
+.q-star {
+  font-size: 0.92rem;
+}
+
+.q-star.earned {
+  color: #F59E0B;
+  text-shadow: 0 1px 0 #FEF3C7;
+}
+
+.q-star.empty {
+  color: #CBD5E1;
+}
+
+.quest-pebble-label {
+  margin-top: 2px;
+  font-size: 0.74rem;
+  color: #0F172A;
+  background: rgba(255, 255, 255, 0.82);
+  border-radius: 999px;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+
+.q-retry {
+  font-style: normal;
   color: #D97706;
-  font-weight: 700;
+  font-size: 0.68rem;
 }
 
 /* LIVE PLAY STAR-TIMER BAR */

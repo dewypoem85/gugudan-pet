@@ -532,10 +532,10 @@ function renderPetImg(info) {
 }
 
 const QUEST_STEP_DEFS = [
-  { step: 1, label: '노래 따라 보기', icon: '🎵', short: '리듬 익히기' },
-  { step: 2, label: '점프 놀이', icon: '🐰', short: '원리 이해' },
-  { step: 3, label: '짝꿍 찾기', icon: '🃏', short: '놀이 복습' },
-  { step: 4, label: '보스 구출!', icon: '👑', short: '랜덤 도전' }
+  { step: 1, label: '노래', icon: '🎵', left: 26, top: 20 },
+  { step: 2, label: '점프', icon: '🐰', left: 72, top: 41 },
+  { step: 3, label: '짝꿍', icon: '🃏', left: 28, top: 62 },
+  { step: 4, label: '구출!', icon: '👑', left: 72, top: 81 }
 ];
 
 function renderQuestMap() {
@@ -620,61 +620,88 @@ function renderQuestMap() {
     }
     block.appendChild(head);
 
-    const pathWrap = document.createElement('div');
-    pathWrap.className = 'quest-steps-path';
+    const sceneWrap = document.createElement('div');
+    sceneWrap.className = 'quest-river-scene';
+    sceneWrap.innerHTML = `
+      <svg class="quest-river-svg" viewBox="0 0 320 390" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M 38 -10 C 12 65, 290 95, 276 185 C 262 275, 24 275, 62 400" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="56" stroke-linecap="round" />
+        <path d="M 83 78 C 165 78, 230 104, 230 160 C 230 212, 90 192, 90 242 C 90 292, 165 316, 230 316" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="5" stroke-dasharray="10 10" stroke-linecap="round" />
+        <circle cx="46" cy="148" r="4" fill="rgba(255,255,255,0.55)" />
+        <circle cx="274" cy="242" r="5" fill="rgba(255,255,255,0.55)" />
+        <path d="M 136 120 Q 146 113 156 120" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2.5" stroke-linecap="round" />
+        <path d="M 178 216 Q 188 209 198 216" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2.5" stroke-linecap="round" />
+        <path d="M 134 328 Q 144 321 154 328" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2.5" stroke-linecap="round" />
+      </svg>
+      <div class="quest-goal-pet${bossDone ? ' rescued' : ''}">
+        <img src="${t.petIcon}" alt="${t.petName}" />
+        <span>${bossDone ? '고마워! 💖' : '구해줘!'}</span>
+      </div>
+    `;
 
-    QUEST_STEP_DEFS.forEach((def, idx) => {
+    QUEST_STEP_DEFS.forEach((def) => {
       const stars = progress.questStars?.[`${t.dan}_${def.step}`] || 0;
       const isDone = stars > 0;
       const stepUnlocked = isQuestStepUnlocked(t.dan, def.step) || isDone;
       const isCurrent = t.dan === frontierDan && def.step === frontierStep;
+      const showWalkerHere =
+        isCurrent || (frontierStep === 0 && t.dan === frontierDan && def.step === 4);
 
-      const row = document.createElement('div');
-      row.className = `quest-step-row pos-${idx}`;
+      const node = document.createElement('div');
+      node.className = 'quest-pebble-node';
+      node.style.left = `${def.left}%`;
+      node.style.top = `${def.top}%`;
+
+      if (showWalkerHere) {
+        const walker = document.createElement('div');
+        walker.className = 'quest-walker';
+        walker.innerHTML = `
+          <span class="quest-walker-tag">${isCurrent ? '도전!' : '완료!'}</span>
+          <img src="./icons/hachiware.svg" alt="하치와레" />
+        `;
+        node.appendChild(walker);
+      }
 
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.dataset.qdan = String(t.dan);
       btn.dataset.qstep = String(def.step);
-      btn.className = `quest-stone-btn ${isCurrent ? 'current' : isDone ? 'done' : stepUnlocked ? 'open' : 'locked'}`;
-
-      const starsTxt = isDone ? '⭐'.repeat(stars) + '☆'.repeat(3 - stars) : '';
-      let rightTag = '';
-      if (!stepUnlocked) {
-        rightTag = '<span>🔒 잠김</span>';
-      } else if (isCurrent) {
-        rightTag = '<span class="quest-tag-now">👉 지금 도전!</span>';
-      } else if (isDone && stars < 3) {
-        rightTag = '<span class="quest-tag-retry">⭐3개 도전!</span>';
-      } else if (isDone) {
-        rightTag = '<span>완벽해요!</span>';
-      }
-
-      btn.innerHTML = `
-        <span class="quest-stone-circle">${stepUnlocked ? def.icon : '🔒'}</span>
-        <div class="quest-stone-info">
-          <div class="quest-stone-title">${def.step}단계 · ${t.dan}단 ${def.label}</div>
-          <div class="quest-stone-meta">
-            ${isDone ? `<span class="quest-stone-stars">${starsTxt}</span>` : `<span>${def.short}</span>`}
-            ${rightTag}
-          </div>
-        </div>
-      `;
+      btn.className = `quest-pebble-btn ${isCurrent ? 'current' : isDone ? 'done' : stepUnlocked ? 'open' : 'locked'}`;
+      btn.setAttribute('aria-label', `${t.dan}단 ${def.step}단계 ${def.label} 별 ${stars}개`);
+      btn.innerHTML = `<span class="quest-pebble-icon">${stepUnlocked ? def.icon : '🔒'}</span>`;
 
       btn.addEventListener('click', () => {
         if (!stepUnlocked) {
           playWrong(progress.settings.sfx);
+          btn.classList.remove('pebble-shake');
+          void btn.offsetWidth;
+          btn.classList.add('pebble-shake');
           return;
         }
         playTap(progress.settings.sfx);
-        launchQuestStep(t.dan, def.step);
+        btn.classList.add('hop-launch');
+        setTimeout(() => {
+          btn.classList.remove('hop-launch');
+          launchQuestStep(t.dan, def.step);
+        }, 140);
       });
 
-      row.appendChild(btn);
-      pathWrap.appendChild(row);
+      const starsWrap = document.createElement('div');
+      starsWrap.className = 'quest-pebble-stars';
+      starsWrap.innerHTML = [1, 2, 3]
+        .map((i) => `<span class="q-star ${i <= stars ? 'earned' : 'empty'}">★</span>`)
+        .join('');
+
+      const labelEl = document.createElement('div');
+      labelEl.className = 'quest-pebble-label';
+      labelEl.innerHTML = `${def.step}. ${def.label}${isDone && stars < 3 ? ' <em class="q-retry">3별!</em>' : ''}`;
+
+      node.appendChild(btn);
+      node.appendChild(starsWrap);
+      node.appendChild(labelEl);
+      sceneWrap.appendChild(node);
     });
 
-    block.appendChild(pathWrap);
+    block.appendChild(sceneWrap);
     el.questMapContainer.appendChild(block);
   });
 }
