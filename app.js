@@ -48,6 +48,7 @@ import {
   playPianoNote
 } from './piano.js';
 import {
+  WORD_CHAIN_STARTERS,
   isValidHangulWord,
   matchesChainChar,
   findAiChainWord,
@@ -457,6 +458,7 @@ function showView(name, pushHistory = true) {
     }
     korState.chainLocked = false;
     korState.dictLocked = false;
+    if (typeof stopDictationAudio === 'function') stopDictationAudio();
     if (currentView === 'korean') stopKoreanSpeech();
   }
   currentView = name;
@@ -492,6 +494,7 @@ function goLandingFromUi() {
   el.stageCard.classList.remove('fever');
   stopSong(false);
   stopEnglishSpeech();
+  if (typeof stopDictationAudio === 'function') stopDictationAudio();
   stopKoreanSpeech();
   renderLanding();
   showView('landing', false);
@@ -4951,6 +4954,7 @@ const korState = {
   chainLog: [],
   usedWords: new Set(),
   lastWord: '사과',
+  lastStarter: '',
   chainLocked: false,
   chainOver: false,
   chainTimerId: null,
@@ -4963,6 +4967,78 @@ const korState = {
   dictLocked: false,
   dictTimerId: null
 };
+
+const dictationAudio = typeof Audio !== 'undefined' ? new Audio() : null;
+if (dictationAudio) {
+  dictationAudio.preload = 'auto';
+}
+
+function stopDictationAudio() {
+  if (!dictationAudio) return;
+  dictationAudio.onerror = null;
+  try {
+    if (!dictationAudio.paused) dictationAudio.pause();
+  } catch {
+    // ignore
+  }
+}
+
+function playDictationVoice(item, slow = false) {
+  if (!item) return;
+  stopDictationAudio();
+  stopKoreanSpeech();
+
+  const btnSpeak = document.getElementById('btn-kor-dict-speak');
+  if (btnSpeak) {
+    btnSpeak.textContent = slow ? '🐢 천천히 재생 중...' : '🔊 소리 재생 중...';
+    setTimeout(() => {
+      if (btnSpeak.textContent.includes('재생 중')) {
+        btnSpeak.textContent = '🔊 소리 듣기';
+      }
+    }, 1100);
+  }
+
+  const fallbackTts = () => {
+    speakKorean(item.text, true, { rate: slow ? 0.72 : 0.95 });
+  };
+
+  if (dictationAudio && item.audio) {
+    const targetSrc = `${item.audio}?v=34`;
+    const isSame = dictationAudio.src.endsWith(targetSrc.replace(/^\.\//, ''));
+    const applyRate = () => {
+      dictationAudio.playbackRate = slow ? 0.75 : 1.0;
+      try {
+        dictationAudio.currentTime = 0;
+      } catch {
+        // ignore seek before ready
+      }
+    };
+    if (!isSame) {
+      dictationAudio.src = targetSrc;
+    }
+    dictationAudio.volume = 1.0;
+    dictationAudio.muted = false;
+    if (dictationAudio.readyState >= 1) {
+      applyRate();
+    } else {
+      dictationAudio.addEventListener('loadedmetadata', applyRate, { once: true });
+    }
+    dictationAudio.onerror = () => {
+      fallbackTts();
+    };
+    const p = dictationAudio.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        dictationAudio.playbackRate = slow ? 0.75 : 1.0;
+      }).catch(() => {
+        fallbackTts();
+      });
+    }
+    return;
+  }
+
+  fallbackTts();
+}
 
 const korEl = {
   chainPanel: document.getElementById('kor-chain-panel'),
@@ -4985,8 +5061,9 @@ function startNewWordChain() {
   }
   korState.chainLocked = false;
   korState.chainOver = false;
-  const starters = ['사과', '바나나', '고양이', '자동차', '무지개', '도토리'];
-  const first = starters[Math.floor(Math.random() * starters.length)];
+  const starters = WORD_CHAIN_STARTERS.filter((w) => w !== korState.lastStarter);
+  const first = starters[Math.floor(Math.random() * starters.length)] || WORD_CHAIN_STARTERS[0];
+  korState.lastStarter = first;
   korState.lastWord = first;
   korState.usedWords = new Set([first]);
   korState.chainLog = [
@@ -5091,9 +5168,7 @@ function loadDictationQuestion() {
   korEl.dictEmoji.textContent = item.emoji;
   korEl.dictMsg.textContent = '소리를 듣고 아래 글자 블록을 순서대로 눌러봐!';
   renderDictation();
-  if (progress.settings.voice) {
-    speakKorean(item.text, true, { rate: korState.dictSlow ? 0.72 : 0.95 });
-  }
+  playDictationVoice(item, korState.dictSlow);
 }
 
 function renderDictation() {
@@ -5170,6 +5245,7 @@ function renderKoreanView() {
   });
 
   if (korState.tab === 'chain') {
+    stopDictationAudio();
     korEl.chainPanel.style.display = 'flex';
     korEl.dictPanel.style.display = 'none';
     if (korState.chainLog.length === 0) startNewWordChain();
@@ -5236,16 +5312,18 @@ document.querySelectorAll('.kor-dlv-btn').forEach((btn) => {
   });
 });
 document.getElementById('btn-kor-dict-speak').addEventListener('click', () => {
+  unlockAudio();
   if (korState.dictItem) {
-    speakKorean(korState.dictItem.text, true, { rate: korState.dictSlow ? 0.72 : 0.95 });
+    playDictationVoice(korState.dictItem, korState.dictSlow);
   }
 });
 korEl.btnDictSlow.addEventListener('click', () => {
+  unlockAudio();
   playTap(progress.settings.sfx);
   korState.dictSlow = !korState.dictSlow;
   korEl.btnDictSlow.classList.toggle('active-pill', korState.dictSlow);
   if (korState.dictItem) {
-    speakKorean(korState.dictItem.text, true, { rate: korState.dictSlow ? 0.72 : 0.95 });
+    playDictationVoice(korState.dictItem, korState.dictSlow);
   }
 });
 document.getElementById('btn-kor-dict-del').addEventListener('click', () => {

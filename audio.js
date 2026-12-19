@@ -1,6 +1,5 @@
 let audioCtx = null;
 let cachedKoVoice = null;
-let ttsPrimed = false;
 let pendingKoTimer = null;
 let activeKoUtter = null;
 
@@ -56,19 +55,6 @@ export function unlockAudio() {
     }
   }
   refreshKoreanVoice();
-  if (!ttsPrimed && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    ttsPrimed = true;
-    try {
-      const synth = window.speechSynthesis;
-      if (!synth.speaking && !synth.pending) {
-        const u = new SpeechSynthesisUtterance('');
-        u.volume = 0;
-        synth.speak(u);
-      }
-    } catch {
-      // Ignore TTS prime errors
-    }
-  }
 }
 
 function scheduleTone(ctx, freq, startOffset, duration, type = 'sine', peakGain = 0.16) {
@@ -213,7 +199,7 @@ export function speakKorean(text, enabled = true, opts = {}) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     const synth = window.speechSynthesis;
-    const { rate = 1.0, pitch = 1.2, interrupt = true } = opts;
+    const { rate = 1.0, pitch = 1.05, interrupt = true } = opts;
 
     if (pendingKoTimer) {
       clearTimeout(pendingKoTimer);
