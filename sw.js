@@ -1,8 +1,8 @@
-const CACHE_NAME = 'gugudan-pet-v40';
+const CACHE_NAME = 'gugudan-pet-v41';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=40',
+  './styles.css?v=41',
   './data.js',
   './audio.js',
   './english.js',
@@ -12,7 +12,7 @@ const ASSETS = [
   './korean.js',
   './vertical.js',
   './salon.js',
-  './app.js?v=40',
+  './app.js?v=41',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/hachiware.svg',
@@ -38,6 +38,12 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   let url;
@@ -49,8 +55,17 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (event.request.headers.has('range') || url.pathname.endsWith('.mp3')) return;
 
+  let req = event.request;
+  if (event.request.mode === 'navigate') {
+    try {
+      req = new Request(event.request, { cache: 'no-cache' });
+    } catch {
+      req = event.request;
+    }
+  }
+
   event.respondWith(
-    fetch(event.request)
+    fetch(req)
       .then((res) => {
         if (res && res.status === 200 && res.type === 'basic') {
           const clone = res.clone();
