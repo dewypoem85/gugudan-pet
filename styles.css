@@ -4836,3 +4836,85 @@ button:active {
   cursor: pointer;
   padding: 0;
 }
+
+/* v42: Separate Learning vs Games tabs on main landing */
+.landing-section-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.landing-section-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 10px;
+  border-radius: 22px;
+  border: 2.5px solid #E5E7EB;
+  background: #FFFFFF;
+  color: #6B7280;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  text-align: left;
+}
+
+.landing-section-tab:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.08);
+}
+
+.landing-section-tab .tab-emoji {
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.landing-section-tab strong {
+  display: block;
+  font-size: 1.15rem;
+  line-height: 1.1;
+}
+
+.landing-section-tab small {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  margin-top: 2px;
+  opacity: 0.85;
+}
+
+.landing-section-tab.study.active {
+  background: linear-gradient(135deg, #DBEAFE 0%, #BFDBFE 100%);
+  border-color: #3B82F6;
+  color: #1E3A8A;
+  box-shadow: 0 5px 0 #3B82F6;
+}
+
+.landing-section-tab.game.active {
+  background: linear-gradient(135deg, #FCE7F3 0%, #FDE68A 100%);
+  border-color: #EC4899;
+  color: #9D174D;
+  box-shadow: 0 5px 0 #EC4899;
+}
+
+.tab-new-dot {
+  position: absolute;
+  top: -8px;
+  right: 10px;
+  background: #EF4444;
+  color: #FFFFFF;
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 2px 5px rgba(239, 68, 68, 0.35);
+}
+
+.landing-card.math-card {
+  background: linear-gradient(135deg, #DBEAFE 0%, #BFDBFE 65%, #FEF3C7 100%);
+  border-color: #93C5FD;
+}

@@ -700,6 +700,31 @@ function renderLanding() {
   }
 }
 
+let selectedLandingTab = 'study'; // 'study' | 'game'
+
+function setLandingTab(tab = 'study') {
+  selectedLandingTab = tab === 'game' ? 'game' : 'study';
+  const studyTab = document.getElementById('tab-landing-study');
+  const gameTab = document.getElementById('tab-landing-game');
+  const studyPanel = document.getElementById('landing-panel-study');
+  const gamePanel = document.getElementById('landing-panel-game');
+  const heroTitle = document.getElementById('landing-hero-title');
+  const heroSub = document.getElementById('landing-hero-sub');
+  const isGame = selectedLandingTab === 'game';
+  if (studyTab) {
+    studyTab.classList.toggle('active', !isGame);
+    studyTab.setAttribute('aria-selected', String(!isGame));
+  }
+  if (gameTab) {
+    gameTab.classList.toggle('active', isGame);
+    gameTab.setAttribute('aria-selected', String(isGame));
+  }
+  if (studyPanel) studyPanel.style.display = isGame ? 'none' : 'flex';
+  if (gamePanel) gamePanel.style.display = isGame ? 'flex' : 'none';
+  if (heroTitle) heroTitle.textContent = isGame ? '신나는 게임을 골라봐!' : '오늘은 어떤 공부를 할까?';
+  if (heroSub) heroSub.textContent = isGame ? '미용실 · 그림 · 피아노 놀이방!' : '수학 · 국어 · 영어 공부방!';
+}
+
 function goMathHubFromUi() {
   clearSessionTimers();
   session = null;
@@ -715,18 +740,13 @@ function goMathHubFromUi() {
 }
 
 function goArtHubFromUi() {
-  clearSessionTimers();
-  session = null;
-  el.stageCard.classList.remove('fever');
-  stopSong(false);
-  renderLanding();
-  showView('artHub', false);
-  if (history.state && history.state.view !== 'artHub') {
-    history.replaceState({ view: 'artHub' }, '');
-  }
+  goLandingFromUi('game');
 }
 
-function goLandingFromUi() {
+function goLandingFromUi(tab = null) {
+  if (tab === 'study' || tab === 'game') {
+    setLandingTab(tab);
+  }
   clearSessionTimers();
   session = null;
   el.stageCard.classList.remove('fever');
@@ -6055,11 +6075,28 @@ document.getElementById('btn-kor-dict-next').addEventListener('click', () => {
   loadDictationQuestion();
 });
 
+// Landing study/game tabs (v42)
+const tabLandingStudy = document.getElementById('tab-landing-study');
+const tabLandingGame = document.getElementById('tab-landing-game');
+if (tabLandingStudy) {
+  tabLandingStudy.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    setLandingTab('study');
+  });
+}
+if (tabLandingGame) {
+  tabLandingGame.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    setLandingTab('game');
+  });
+}
+
 // Subject hubs (v39)
 const btnSubjectMath = document.getElementById('btn-subject-math');
 if (btnSubjectMath) {
   btnSubjectMath.addEventListener('click', () => {
     playTap(progress.settings.sfx);
+    selectedLandingTab = 'study';
     renderLanding();
     showView('mathHub');
   });
@@ -6068,22 +6105,21 @@ const btnSubjectArt = document.getElementById('btn-subject-art');
 if (btnSubjectArt) {
   btnSubjectArt.addEventListener('click', () => {
     playTap(progress.settings.sfx);
-    renderLanding();
-    showView('artHub');
+    goLandingFromUi('game');
   });
 }
 const btnMathHubBack = document.getElementById('btn-math-hub-back');
 if (btnMathHubBack) {
   btnMathHubBack.addEventListener('click', () => {
     playTap(progress.settings.sfx);
-    goLandingFromUi();
+    goLandingFromUi('study');
   });
 }
 const btnArtHubBack = document.getElementById('btn-art-hub-back');
 if (btnArtHubBack) {
   btnArtHubBack.addEventListener('click', () => {
     playTap(progress.settings.sfx);
-    goLandingFromUi();
+    goLandingFromUi('game');
   });
 }
 
@@ -7360,5 +7396,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+setLandingTab('study');
 renderLanding();
 renderHome();
