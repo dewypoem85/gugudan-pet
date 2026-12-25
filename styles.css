@@ -4980,3 +4980,37 @@ button:active {
   font-weight: 700;
   color: #6B7280;
 }
+
+/* v44: Ensure landing header (title + candies + 🔄 + 🔊) always fits cleanly on 360px~390px mobile */
+#view-landing .home-header {
+  gap: 4px;
+}
+
+#view-landing .home-header > div:first-child {
+  min-width: 0;
+  flex: 1;
+}
+
+#view-landing .brand-title {
+  font-size: 1.08rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#view-landing .header-controls {
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+#view-landing .candy-badge {
+  padding: 4px 6px;
+  font-size: 0.8rem;
+}
+
+#view-landing .icon-pill-btn {
+  padding: 5px 8px;
+  font-size: 0.88rem;
+  min-width: 34px;
+  justify-content: center;
+}
