@@ -4918,3 +4918,65 @@ button:active {
   background: linear-gradient(135deg, #DBEAFE 0%, #BFDBFE 65%, #FEF3C7 100%);
   border-color: #93C5FD;
 }
+
+/* v43: Separate Study vs Play groups inside Gugudan */
+.study-badge {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 4px;
+  padding: 1px 7px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #1E40AF;
+  background: #DBEAFE;
+  border: 1.5px solid #93C5FD;
+  border-radius: 999px;
+}
+
+.home-group-card {
+  border-radius: 22px;
+  padding: 12px 10px 10px;
+  margin-bottom: 12px;
+  border: 2.5px solid var(--border-soft);
+}
+
+.home-group-card.study {
+  background: linear-gradient(180deg, #EFF6FF 0%, #FFFFFF 100%);
+  border-color: #93C5FD;
+  box-shadow: 0 5px 0 rgba(59, 130, 246, 0.16);
+}
+
+.home-group-card.play {
+  background: linear-gradient(180deg, #FDF2F8 0%, #FFFBEB 100%);
+  border-color: #F9A8D4;
+  box-shadow: 0 5px 0 rgba(236, 72, 153, 0.16);
+}
+
+.home-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 8px;
+  margin-bottom: 8px;
+  border-bottom: 2px dashed rgba(0, 0, 0, 0.08);
+}
+
+.home-group-title {
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.home-group-header.study .home-group-title {
+  color: #1E3A8A;
+}
+
+.home-group-header.play .home-group-title {
+  color: #9D174D;
+}
+
+.home-group-header small {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #6B7280;
+}

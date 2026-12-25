@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=42" />
+  <link rel="stylesheet" href="./styles.css?v=43" />
 </head>
 <body>
   <div class="app-shell">
@@ -232,8 +232,8 @@
         <button id="btn-go-gugudan" class="landing-card gugudan" type="button">
           <div class="landing-card-icon">🐾</div>
           <div class="landing-card-body">
-            <strong>구구단 탐험대</strong>
-            <small>탐험 코스 · 징검다리 · 풍선 팡 · 펫 구출!</small>
+            <strong>구구단 학습 <span class="study-badge">학습</span></strong>
+            <small>📚 학습: 노래·9단 마법·섞어 풀기 / 🎮 놀이: 풍선·징검다리·짝꿍</small>
             <div class="landing-stats">
               <span>⭐ <b id="landing-stars">0</b></span>
               <span>🐾 <b id="landing-pets">0</b>/9</span>
@@ -298,8 +298,8 @@
             <small>단계별 징검다리 도전!</small>
           </button>
           <button id="tab-home-free" class="mode-tab" type="button">
-            <span>🎮 자유 놀이</span>
-            <small>원하는 단·게임 마음껏!</small>
+            <span>📚 학습 · 🎮 놀이</span>
+            <small>공부와 게임 따로 골라요!</small>
           </button>
         </div>
       </div>
@@ -319,47 +319,64 @@
       </div>
 
       <div id="home-free-panel" style="display: none;">
-      <div class="home-top-actions">
-        <button id="btn-open-mix" class="btn-chunky purple" type="button">🎲 섞어 풀기</button>
-        <button id="btn-open-collection" class="btn-chunky secondary" type="button">
-          🏡 펫 놀이터 (<span id="pet-count">0</span>/9)
-        </button>
-      </div>
+        <!-- 📚 구구단 학습 구역 -->
+        <div class="home-group-card study">
+          <div class="home-group-header study">
+            <span class="home-group-title">📚 구구단 학습</span>
+            <small>노래 · 원리 · 단별 연습</small>
+          </div>
 
-      <div class="home-top-actions">
-        <button id="btn-open-song" class="btn-chunky pink" type="button">🎵 리듬 노래방</button>
-        <button id="btn-open-magic" class="btn-chunky amber" type="button">🖐️ 9단 손가락 마법</button>
-      </div>
+          <div class="home-top-actions">
+            <button id="btn-open-song" class="btn-chunky pink" type="button">🎵 리듬 노래방</button>
+            <button id="btn-open-magic" class="btn-chunky amber" type="button">🖐️ 9단 손가락 마법</button>
+          </div>
 
-      <button id="btn-open-balloon" class="btn-chunky secondary balloon-home-btn" type="button">
-        🎈 구구단 풍선 팡! <small>정답 풍선을 터뜨려요</small>
-      </button>
-
-      <button id="btn-open-bridge" class="btn-chunky green balloon-home-btn" type="button">
-        🏃 구구단 징검다리! <small>1분 동안 정답 칸으로 점프해요</small>
-      </button>
-
-      <button id="btn-open-match" class="btn-chunky purple balloon-home-btn" type="button">
-        🃏 구구단 짝꿍 찾기! <small>식과 답을 짝지어 기억력이 쑥쑥</small>
-      </button>
-
-      <div class="mode-switch-card">
-        <div class="mode-tabs" role="tablist" aria-label="놀이 방법 선택">
-          <button id="tab-jump" class="mode-tab active" type="button" data-mode="jump">
-            <span>🐸 점프 놀이</span>
-            <small>뛰어 세기로 원리 쏙쏙!</small>
+          <button id="btn-open-mix" class="btn-chunky purple balloon-home-btn" type="button" style="margin-bottom: 10px;">
+            🎲 섞어 풀기 <small>원하는 단을 골라 10문제 집중 연습해요</small>
           </button>
-          <button id="tab-battle" class="mode-tab" type="button" data-mode="battle">
-            <span>⚡ 펫 구출</span>
-            <small>콤보 피버 + 펫 구출!</small>
+
+          <div class="mode-switch-card" style="margin-bottom: 8px;">
+            <div class="mode-tabs" role="tablist" aria-label="단별 학습 방법 선택">
+              <button id="tab-jump" class="mode-tab active" type="button" data-mode="jump">
+                <span>🐸 점프 놀이</span>
+                <small>뛰어 세기로 원리 쏙쏙!</small>
+              </button>
+              <button id="tab-battle" class="mode-tab" type="button" data-mode="battle">
+                <span>⚡ 펫 구출</span>
+                <small>콤보 피버 + 펫 구출!</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="section-label">
+            <span>🏝️ 공부할 구구단 섬을 골라봐!</span>
+          </div>
+          <div id="island-grid" class="island-grid"></div>
+        </div>
+
+        <!-- 🎮 구구단 놀이 구역 -->
+        <div class="home-group-card play">
+          <div class="home-group-header play">
+            <span class="home-group-title">🎮 구구단 놀이</span>
+            <small>게임처럼 재미있게 복습!</small>
+          </div>
+
+          <button id="btn-open-balloon" class="btn-chunky secondary balloon-home-btn" type="button">
+            🎈 구구단 풍선 팡! <small>정답 풍선을 터뜨려요</small>
+          </button>
+
+          <button id="btn-open-bridge" class="btn-chunky green balloon-home-btn" type="button">
+            🏃 구구단 징검다리! <small>1분 동안 정답 칸으로 점프해요</small>
+          </button>
+
+          <button id="btn-open-match" class="btn-chunky purple balloon-home-btn" type="button">
+            🃏 구구단 짝꿍 찾기! <small>식과 답을 짝지어 기억력이 쑥쑥</small>
+          </button>
+
+          <button id="btn-open-collection" class="btn-chunky cream balloon-home-btn" type="button" style="margin-bottom: 0;">
+            🏡 펫 놀이터 (<span id="pet-count">0</span>/9) <small>구출한 친구들을 꾸미고 놀아요</small>
           </button>
         </div>
-      </div>
-
-      <div class="section-label">
-        <span>🏝️ 구구단 섬을 골라봐!</span>
-      </div>
-      <div id="island-grid" class="island-grid"></div>
       </div>
     </section>
 
@@ -1441,6 +1458,6 @@
     </section>
   </div>
 
-  <script type="module" src="./app.js?v=42"></script>
+  <script type="module" src="./app.js?v=43"></script>
 </body>
 </html>
