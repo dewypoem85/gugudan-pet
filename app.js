@@ -63,6 +63,24 @@ import {
   getVerticalStepHint
 } from './vertical.js';
 import {
+  SALON_GUESTS,
+  SALON_GUEST_MAP,
+  SALON_DYES,
+  SALON_BLUSH_COLORS,
+  SALON_SHADOW_COLORS,
+  SALON_LIP_COLORS,
+  SALON_STICKERS,
+  SALON_HEAD_ACCS,
+  SALON_GLASSES,
+  SALON_OUTFITS,
+  SALON_BACKGROUNDS,
+  createSalonHair,
+  createDirtSpots,
+  generateSalonMission,
+  evaluateSalonMission,
+  drawSalonScene
+} from './salon.js';
+import {
   unlockAudio,
   playTap,
   playCorrect,
@@ -74,6 +92,10 @@ import {
   playBossHit,
   playSongBeat,
   playMagicSparkle,
+  playSnip,
+  playBubble,
+  playSpray,
+  playShutter,
   speakKorean,
   stopKoreanSpeech
 } from './audio.js';
@@ -130,7 +152,8 @@ const views = {
   clock: document.getElementById('view-clock'),
   piano: document.getElementById('view-piano'),
   korean: document.getElementById('view-korean'),
-  vertical: document.getElementById('view-vertical')
+  vertical: document.getElementById('view-vertical'),
+  salon: document.getElementById('view-salon')
 };
 
 const el = {
@@ -145,6 +168,7 @@ const el = {
   landingVertical: document.getElementById('landing-vertical'),
   landingPiano: document.getElementById('landing-piano'),
   landingKorean: document.getElementById('landing-korean'),
+  landingSalon: document.getElementById('landing-salon'),
   btnLandingSfx: document.getElementById('btn-landing-sfx'),
 
   totalStars: document.getElementById('total-stars'),
@@ -318,6 +342,8 @@ function syncCandyDisplays() {
   if (artHubC) artHubC.textContent = val;
   const vertC = document.getElementById('vertical-candies');
   if (vertC) vertC.textContent = val;
+  const salonC = document.getElementById('salon-candies');
+  if (salonC) salonC.textContent = val;
 }
 
 function persistProgress() {
@@ -639,6 +665,9 @@ function showView(name, pushHistory = true) {
   if (name !== 'vertical' && typeof stopVerticalTimers === 'function') {
     stopVerticalTimers();
   }
+  if (name !== 'salon' && typeof stopSalonLoop === 'function') {
+    stopSalonLoop();
+  }
   currentView = name;
   Object.entries(views).forEach(([key, node]) => {
     node.classList.toggle('active', key === name);
@@ -664,6 +693,7 @@ function renderLanding() {
   if (el.landingVertical) el.landingVertical.textContent = String(progress.verticalSolved || 0);
   if (el.landingPiano) el.landingPiano.textContent = String(progress.pianoCleared || 0);
   if (el.landingKorean) el.landingKorean.textContent = String(progress.koreanSolved || 0);
+  if (el.landingSalon) el.landingSalon.textContent = String(progress.salonCompleted || 0);
   if (el.btnLandingSfx) {
     el.btnLandingSfx.textContent = progress.settings.sfx ? '🔊' : '🔇';
     el.btnLandingSfx.classList.toggle('off', !progress.settings.sfx);
@@ -2490,7 +2520,7 @@ window.addEventListener('popstate', (e) => {
     clearSessionTimers();
     session = null;
     el.stageCard.classList.remove('fever');
-    const validTargets = ['mathHub', 'artHub', 'home', 'song', 'mix', 'collection', 'magic', 'balloon', 'english', 'drawing', 'bridge', 'match', 'clock', 'piano', 'korean', 'vertical'];
+    const validTargets = ['mathHub', 'artHub', 'home', 'song', 'mix', 'collection', 'magic', 'balloon', 'english', 'drawing', 'bridge', 'match', 'clock', 'piano', 'korean', 'vertical', 'salon'];
     if (target === 'boss') {
       renderHome();
       showView('home', false);
@@ -2514,6 +2544,7 @@ window.addEventListener('popstate', (e) => {
       else if (target === 'piano') renderPianoView();
       else if (target === 'korean') renderKoreanView();
       else if (target === 'vertical') startVerticalRound(false);
+      else if (target === 'salon') openSalonView(false);
     } else {
       renderLanding();
       showView('landing', false);
@@ -6497,6 +6528,777 @@ if (btnVertDone) {
     goMathHubFromUi();
   });
 }
+
+// =========================================================
+// v40: HAIR SALON GAME (치이카와 반짝 미용실)
+// =========================================================
+const salonCanvas = document.getElementById('salon-canvas');
+const salonCtx = salonCanvas ? salonCanvas.getContext('2d') : null;
+
+const salonEl = {
+  guestStrip: document.getElementById('salon-guest-strip'),
+  missionBar: document.getElementById('salon-mission-bar'),
+  btnMission: document.getElementById('btn-salon-mode-mission'),
+  btnFree: document.getElementById('btn-salon-mode-free'),
+  toolTray: document.getElementById('salon-tool-tray'),
+  flash: document.getElementById('salon-flash'),
+  toast: document.getElementById('salon-toast')
+};
+
+const salonState = {
+  mode: 'mission', // 'mission' | 'free'
+  guestId: 'chiikawa',
+  station: 'shampoo', // 'shampoo' | 'hair' | 'makeup' | 'style' | 'photo'
+  tool: 'shampoo',
+  selectedDye: '#F472B6',
+  selectedSticker: '💖',
+  blush: 'none',
+  eyeshadow: 'none',
+  lipstick: 'none',
+  stickers: [],
+  headAcc: 'none',
+  glasses: 'none',
+  outfit: 'none',
+  background: 'salon',
+  pose: 'happy',
+  expression: 'happy',
+  exprResetAt: 0,
+  hair: [],
+  dirtSpots: [],
+  shampooTouched: false,
+  mission: null,
+  snappedThisGuest: false,
+  particles: [],
+  pointerDown: false,
+  pointer: null,
+  rafId: null,
+  lastSfxAt: 0,
+  toastTimerId: null
+};
+
+function showSalonToast(msg) {
+  if (!salonEl.toast) return;
+  salonEl.toast.textContent = msg;
+  salonEl.toast.classList.add('show');
+  if (salonState.toastTimerId) clearTimeout(salonState.toastTimerId);
+  salonState.toastTimerId = setTimeout(() => {
+    salonEl.toast.classList.remove('show');
+    salonState.toastTimerId = null;
+  }, 1900);
+}
+
+function setSalonExpression(expr, ms = 700) {
+  salonState.expression = expr;
+  salonState.exprResetAt = performance.now() + ms;
+}
+
+function spawnSalonParticle(kind, x, y, opts = {}) {
+  if (salonState.particles.length > 70) salonState.particles.shift();
+  salonState.particles.push({
+    kind,
+    x,
+    y,
+    vx: opts.vx ?? (Math.random() - 0.5) * 1.4,
+    vy: opts.vy ?? -1.0,
+    size: opts.size ?? 8,
+    color: opts.color || '#FBBF24',
+    emoji: opts.emoji || '✨',
+    life: 1.0,
+    decay: opts.decay ?? 0.025
+  });
+}
+
+function resetSalonGuest(guestId = salonState.guestId, speakGreeting = false) {
+  const guest = SALON_GUEST_MAP[guestId] || SALON_GUESTS[0];
+  const isMission = salonState.mode === 'mission';
+  salonState.guestId = guest.id;
+  salonState.hair = createSalonHair(guest, isMission);
+  salonState.dirtSpots = createDirtSpots(isMission);
+  salonState.shampooTouched = false;
+  salonState.blush = 'none';
+  salonState.eyeshadow = 'none';
+  salonState.lipstick = 'none';
+  salonState.stickers = [];
+  salonState.headAcc = 'none';
+  salonState.glasses = 'none';
+  salonState.outfit = 'none';
+  salonState.background = salonState.station === 'photo' ? 'sakura' : 'salon';
+  salonState.pose = 'happy';
+  salonState.expression = 'happy';
+  salonState.snappedThisGuest = false;
+  salonState.particles = [];
+  salonState.mission = isMission ? generateSalonMission(guest) : null;
+
+  renderSalonGuests();
+  renderSalonMissionBar();
+  renderSalonToolTray();
+  if (speakGreeting && progress.settings.voice) {
+    speakKorean(
+      isMission
+        ? `${guest.name} 왔어! 예쁘게 꾸며줘!`
+        : `${guest.name} 머리를 마음대로 꾸며봐!`,
+      { rate: 1.0 }
+    );
+  }
+}
+
+function renderSalonGuests() {
+  if (!salonEl.guestStrip) return;
+  salonEl.guestStrip.innerHTML = SALON_GUESTS.map(
+    (g) =>
+      `<button type="button" class="salon-guest-btn ${g.id === salonState.guestId ? 'active' : ''}" data-sguest="${g.id}">` +
+      `<img src="${g.icon}" alt="${g.name}" /><span>${g.name.replace('공주 ', '')}</span></button>`
+  ).join('');
+  salonEl.guestStrip.querySelectorAll('.salon-guest-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      resetSalonGuest(btn.dataset.sguest, true);
+      showSalonToast(`${SALON_GUEST_MAP[btn.dataset.sguest]?.name || '손님'} 입장! ✨`);
+    });
+  });
+}
+
+function renderSalonMissionBar() {
+  if (!salonEl.missionBar) return;
+  if (salonState.mode !== 'mission' || !salonState.mission) {
+    salonEl.missionBar.innerHTML = '<span class="salon-order-pill done">✨ 자유 꾸미기 중! 가위·염색·화장을 마음껏 해봐!</span>';
+    return;
+  }
+  const ev = evaluateSalonMission(salonState);
+  const pills = ev.items
+    .map((it) => `<span class="salon-order-pill ${it.done ? 'done' : ''}">${it.done ? '✅' : '⬜'} ${it.label}</span>`)
+    .join('');
+
+  if (salonState.mission.claimed) {
+    salonEl.missionBar.innerHTML =
+      `${pills}<button type="button" id="btn-salon-next-guest" class="salon-claim-btn">🎉 완성! ➡️ 다음 손님 부르기</button>`;
+    const nextBtn = document.getElementById('btn-salon-next-guest');
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        playTap(progress.settings.sfx);
+        const idx = SALON_GUESTS.findIndex((g) => g.id === salonState.guestId);
+        const nextGuest = SALON_GUESTS[(idx + 1) % SALON_GUESTS.length];
+        salonState.station = 'shampoo';
+        salonState.tool = 'shampoo';
+        updateSalonStationTabs();
+        resetSalonGuest(nextGuest.id, true);
+      });
+    }
+    return;
+  }
+
+  if (ev.allDone) {
+    salonEl.missionBar.innerHTML =
+      `${pills}<button type="button" id="btn-salon-claim" class="salon-claim-btn">🎁 주문 완성! 하치와레 +10 받기!</button>`;
+    const claimBtn = document.getElementById('btn-salon-claim');
+    if (claimBtn) {
+      claimBtn.addEventListener('click', () => {
+        if (!salonState.mission || salonState.mission.claimed) return;
+        salonState.mission.claimed = true;
+        progress.candies = (Number(progress.candies) || 0) + 10;
+        progress.salonCompleted = (Number(progress.salonCompleted) || 0) + 1;
+        persistProgress();
+        playFanfare(progress.settings.sfx);
+        setSalonExpression('sparkle', 2400);
+        for (let i = 0; i < 16; i++) {
+          spawnSalonParticle('emoji', 170 + (Math.random() - 0.5) * 140, 120 + (Math.random() - 0.5) * 80, {
+            emoji: ['💖', '⭐', '✨', '🌸'][i % 4],
+            size: 16 + Math.random() * 10,
+            vx: (Math.random() - 0.5) * 2.8,
+            vy: -1.8 - Math.random() * 1.5,
+            decay: 0.015
+          });
+        }
+        if (progress.settings.voice) {
+          speakKorean('우와! 너무 예뻐졌어! 고마워!', { rate: 1.0 });
+        }
+        showSalonToast('주문 완성! 하치와레 +10 획득! 🎉');
+        renderSalonMissionBar();
+      });
+    }
+    return;
+  }
+
+  salonEl.missionBar.innerHTML = pills;
+}
+
+function updateSalonStationTabs() {
+  document.querySelectorAll('.salon-station-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.sstation === salonState.station);
+  });
+}
+
+function renderSalonToolTray() {
+  if (!salonEl.toolTray) return;
+  const st = salonState.station;
+  let html = '';
+
+  if (st === 'shampoo') {
+    html =
+      `<div class="salon-tool-row">` +
+      `<button type="button" class="salon-tool-btn ${salonState.tool === 'shampoo' ? 'active' : ''}" data-stool="shampoo">🧴 샴푸 거품</button>` +
+      `<button type="button" class="salon-tool-btn ${salonState.tool === 'shower' ? 'active' : ''}" data-stool="shower">🚿 샤워 헹구기</button>` +
+      `<button type="button" class="salon-tool-btn ${salonState.tool === 'dryer' ? 'active' : ''}" data-stool="dryer">💨 드라이기</button>` +
+      `</div>` +
+      `<div class="salon-sub-label" style="text-align:center;">손가락으로 머리 위를 문지르면 거품·물·바람이 나와요!</div>`;
+  } else if (st === 'hair') {
+    const swatches = SALON_DYES.map(
+      (d) =>
+        `<button type="button" class="salon-swatch ${d.hex === 'rainbow' ? 'rainbow' : ''} ${salonState.selectedDye === d.hex ? 'active' : ''}" ` +
+        `data-sdye="${d.hex}" title="${d.name}" style="${d.hex !== 'rainbow' ? `background:${d.hex};` : ''}"></button>`
+    ).join('');
+    html =
+      `<div class="salon-tool-row">` +
+      `<button type="button" class="salon-tool-btn ${salonState.tool === 'scissors' ? 'active' : ''}" data-stool="scissors">✂️ 가위</button>` +
+      `<button type="button" class="salon-tool-btn ${salonState.tool === 'grow' ? 'active' : ''}" data-stool="grow">🧪 자라기</button>` +
+      `<button type="button" class="salon-tool-btn ${salonState.tool === 'curl' ? 'active' : ''}" data-stool="curl">🌀 파마</button>` +
+      `<button type="button" class="salon-tool-btn ${salonState.tool === 'straight' ? 'active' : ''}" data-stool="straight">📏 펴기</button>` +
+      `<button type="button" class="salon-tool-btn ${salonState.tool === 'dye' ? 'active' : ''}" data-stool="dye">🎨 염색</button>` +
+      `</div>` +
+      `<div class="salon-swatch-row">${swatches}</div>` +
+      `<div class="salon-tool-row">` +
+      `<button type="button" id="btn-salon-dye-all" class="salon-chip">🎨 전체 염색</button>` +
+      `<button type="button" id="btn-salon-curl-all" class="salon-chip">🌀 전체 파마</button>` +
+      `<button type="button" id="btn-salon-reset-hair" class="salon-chip">🔄 머리 초기화</button>` +
+      `</div>`;
+  } else if (st === 'makeup') {
+    const blushSwatches = SALON_BLUSH_COLORS.map(
+      (c) =>
+        `<button type="button" class="salon-swatch ${salonState.blush === c.hex ? 'active' : ''}" data-sblush="${c.hex}" title="볼터치 ${c.name}" style="${c.hex !== 'none' ? `background:${c.hex};` : ''}">${c.hex === 'none' ? '🚫' : ''}</button>`
+    ).join('');
+    const shadowSwatches = SALON_SHADOW_COLORS.map(
+      (c) =>
+        `<button type="button" class="salon-swatch ${salonState.eyeshadow === c.hex ? 'active' : ''}" data-sshadow="${c.hex}" title="섀도 ${c.name}" style="${c.hex !== 'none' ? `background:${c.hex};` : ''}">${c.hex === 'none' ? '🚫' : ''}</button>`
+    ).join('');
+    const lipSwatches = SALON_LIP_COLORS.map(
+      (c) =>
+        `<button type="button" class="salon-swatch ${salonState.lipstick === c.hex ? 'active' : ''}" data-slip="${c.hex}" title="립스틱 ${c.name}" style="${c.hex !== 'none' ? `background:${c.hex};` : ''}">${c.hex === 'none' ? '🚫' : ''}</button>`
+    ).join('');
+    const stickerBtns = SALON_STICKERS.map(
+      (em) =>
+        `<button type="button" class="salon-chip ${salonState.tool === 'sticker' && salonState.selectedSticker === em ? 'active' : ''}" data-ssticker="${em}">${em}</button>`
+    ).join('');
+    html =
+      `<div class="salon-swatch-row"><span class="salon-sub-label">볼터치</span>${blushSwatches}</div>` +
+      `<div class="salon-swatch-row"><span class="salon-sub-label">섀도</span>${shadowSwatches}</div>` +
+      `<div class="salon-swatch-row"><span class="salon-sub-label">립</span>${lipSwatches}</div>` +
+      `<div class="salon-chip-row"><span class="salon-sub-label" style="align-self:center;">스티커(얼굴 톡!)</span>${stickerBtns}` +
+      `<button type="button" id="btn-salon-clear-makeup" class="salon-chip">🧽 지우기</button></div>`;
+  } else if (st === 'style') {
+    const headBtns = SALON_HEAD_ACCS.map(
+      (a) =>
+        `<button type="button" class="salon-chip ${salonState.headAcc === a.id ? 'active' : ''}" data-shead="${a.id}">${a.emoji} ${a.name}</button>`
+    ).join('');
+    const glassBtns = SALON_GLASSES.map(
+      (g) =>
+        `<button type="button" class="salon-chip ${salonState.glasses === g.id ? 'active' : ''}" data-sglass="${g.id}">${g.emoji} ${g.name}</button>`
+    ).join('');
+    const outfitBtns = SALON_OUTFITS.map(
+      (o) =>
+        `<button type="button" class="salon-chip ${salonState.outfit === o.id ? 'active' : ''}" data-soutfit="${o.id}">${o.emoji} ${o.name}</button>`
+    ).join('');
+    html =
+      `<div class="salon-chip-row"><span class="salon-sub-label" style="align-self:center;">머리</span>${headBtns}</div>` +
+      `<div class="salon-chip-row"><span class="salon-sub-label" style="align-self:center;">안경</span>${glassBtns}</div>` +
+      `<div class="salon-chip-row"><span class="salon-sub-label" style="align-self:center;">옷</span>${outfitBtns}</div>`;
+  } else if (st === 'photo') {
+    const bgBtns = SALON_BACKGROUNDS.map(
+      (b) =>
+        `<button type="button" class="salon-chip ${salonState.background === b.id ? 'active' : ''}" data-sbg="${b.id}">${b.motif} ${b.name}</button>`
+    ).join('');
+    const poses = [
+      { id: 'happy', label: '😊 활짝' },
+      { id: 'wink', label: '😉 윙크' },
+      { id: 'heart', label: '💖 하트' },
+      { id: 'cheer', label: '🎉 만세' }
+    ];
+    const poseBtns = poses
+      .map((p) => `<button type="button" class="salon-chip ${salonState.pose === p.id ? 'active' : ''}" data-spose="${p.id}">${p.label}</button>`)
+      .join('');
+    const photos = progress.salonPhotos || [];
+    const albumHtml =
+      photos.length > 0
+        ? `<div class="salon-album-grid">${photos
+            .map(
+              (p, i) =>
+                `<div class="salon-album-item"><img src="${p.dataUrl}" alt="${p.guestName || '미용실 사진'}" />` +
+                `<button type="button" class="salon-album-del" data-sdelphoto="${i}" aria-label="사진 삭제">×</button></div>`
+            )
+            .join('')}</div>`
+        : `<div class="salon-sub-label" style="text-align:center;">아직 사진이 없어요! 찰칵 찍어 앨범에 모아봐!</div>`;
+    html =
+      `<div class="salon-chip-row">${bgBtns}</div>` +
+      `<div class="salon-chip-row">${poseBtns}</div>` +
+      `<button type="button" id="btn-salon-snap" class="btn-chunky green" style="width:100%; padding:10px; font-size:0.92rem;">📸 찰칵! 화보 앨범에 저장하기</button>` +
+      albumHtml;
+  }
+
+  salonEl.toolTray.innerHTML = html;
+
+  // Bind dynamic tray buttons
+  salonEl.toolTray.querySelectorAll('[data-stool]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      salonState.tool = btn.dataset.stool;
+      renderSalonToolTray();
+    });
+  });
+  salonEl.toolTray.querySelectorAll('[data-sdye]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      salonState.selectedDye = btn.dataset.sdye;
+      salonState.tool = 'dye';
+      renderSalonToolTray();
+    });
+  });
+  const btnDyeAll = document.getElementById('btn-salon-dye-all');
+  if (btnDyeAll) {
+    btnDyeAll.addEventListener('click', () => {
+      playSpray(progress.settings.sfx);
+      salonState.hair.forEach((h) => {
+        h.color = salonState.selectedDye;
+      });
+      setSalonExpression('sparkle', 900);
+      showSalonToast('전체 염색 완료! 🎨');
+      renderSalonMissionBar();
+    });
+  }
+  const btnCurlAll = document.getElementById('btn-salon-curl-all');
+  if (btnCurlAll) {
+    btnCurlAll.addEventListener('click', () => {
+      playMagicSparkle(progress.settings.sfx);
+      salonState.hair.forEach((h) => {
+        h.curl = 1.6;
+      });
+      setSalonExpression('sparkle', 900);
+      showSalonToast('몽글몽글 전체 파마 완료! 🌀');
+      renderSalonMissionBar();
+    });
+  }
+  const btnResetHair = document.getElementById('btn-salon-reset-hair');
+  if (btnResetHair) {
+    btnResetHair.addEventListener('click', () => {
+      playMagicSparkle(progress.settings.sfx);
+      const guest = SALON_GUEST_MAP[salonState.guestId] || SALON_GUESTS[0];
+      salonState.hair = createSalonHair(guest, false);
+      showSalonToast('머리를 원래대로 돌렸어요! 🔄');
+      renderSalonMissionBar();
+    });
+  }
+  salonEl.toolTray.querySelectorAll('[data-sblush]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      salonState.blush = btn.dataset.sblush;
+      setSalonExpression('happy', 600);
+      renderSalonToolTray();
+    });
+  });
+  salonEl.toolTray.querySelectorAll('[data-sshadow]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      salonState.eyeshadow = btn.dataset.sshadow;
+      setSalonExpression('sparkle', 700);
+      renderSalonToolTray();
+    });
+  });
+  salonEl.toolTray.querySelectorAll('[data-slip]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playHeart(progress.settings.sfx);
+      salonState.lipstick = btn.dataset.slip;
+      setSalonExpression('giggle', 700);
+      renderSalonToolTray();
+    });
+  });
+  salonEl.toolTray.querySelectorAll('[data-ssticker]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      salonState.selectedSticker = btn.dataset.ssticker;
+      salonState.tool = 'sticker';
+      renderSalonToolTray();
+      showSalonToast(`얼굴을 톡 눌러 ${salonState.selectedSticker} 스티커를 붙여봐!`);
+    });
+  });
+  const btnClearMakeup = document.getElementById('btn-salon-clear-makeup');
+  if (btnClearMakeup) {
+    btnClearMakeup.addEventListener('click', () => {
+      playSpray(progress.settings.sfx);
+      salonState.blush = 'none';
+      salonState.eyeshadow = 'none';
+      salonState.lipstick = 'none';
+      salonState.stickers = [];
+      showSalonToast('화장을 깨끗이 지웠어요! 🧽');
+      renderSalonToolTray();
+    });
+  }
+  salonEl.toolTray.querySelectorAll('[data-shead]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playMagicSparkle(progress.settings.sfx);
+      salonState.headAcc = btn.dataset.shead;
+      setSalonExpression('sparkle', 800);
+      renderSalonToolTray();
+      renderSalonMissionBar();
+    });
+  });
+  salonEl.toolTray.querySelectorAll('[data-sglass]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      salonState.glasses = btn.dataset.sglass;
+      setSalonExpression('giggle', 700);
+      renderSalonToolTray();
+    });
+  });
+  salonEl.toolTray.querySelectorAll('[data-soutfit]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playMagicSparkle(progress.settings.sfx);
+      salonState.outfit = btn.dataset.soutfit;
+      setSalonExpression('sparkle', 700);
+      renderSalonToolTray();
+    });
+  });
+  salonEl.toolTray.querySelectorAll('[data-sbg]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      salonState.background = btn.dataset.sbg;
+      renderSalonToolTray();
+    });
+  });
+  salonEl.toolTray.querySelectorAll('[data-spose]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playHeart(progress.settings.sfx);
+      salonState.pose = btn.dataset.spose;
+      renderSalonToolTray();
+    });
+  });
+  const btnSnap = document.getElementById('btn-salon-snap');
+  if (btnSnap) {
+    btnSnap.addEventListener('click', captureSalonPhoto);
+  }
+  salonEl.toolTray.querySelectorAll('[data-sdelphoto]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      playTap(progress.settings.sfx);
+      const idx = Number(btn.dataset.sdelphoto);
+      if (Array.isArray(progress.salonPhotos) && idx >= 0 && idx < progress.salonPhotos.length) {
+        progress.salonPhotos.splice(idx, 1);
+        persistProgress();
+        renderSalonToolTray();
+      }
+    });
+  });
+}
+
+function captureSalonPhoto() {
+  if (!salonCanvas || !salonCtx) return;
+  playShutter(progress.settings.sfx);
+  if (salonEl.flash) {
+    salonEl.flash.classList.remove('active');
+    void salonEl.flash.offsetWidth;
+    salonEl.flash.classList.add('active');
+  }
+  // Draw clean frame without cursor
+  drawSalonScene(salonCtx, salonCanvas.width, salonCanvas.height, salonState, performance.now(), false);
+  // Save compact JPEG thumbnail to keep localStorage fast & under quota
+  const thumb = document.createElement('canvas');
+  thumb.width = 240;
+  thumb.height = 198;
+  const tctx = thumb.getContext('2d');
+  tctx.drawImage(salonCanvas, 0, 0, thumb.width, thumb.height);
+  const dataUrl = thumb.toDataURL('image/jpeg', 0.76);
+  const guest = SALON_GUEST_MAP[salonState.guestId] || SALON_GUESTS[0];
+  if (!Array.isArray(progress.salonPhotos)) progress.salonPhotos = [];
+  progress.salonPhotos.unshift({ guestId: guest.id, guestName: guest.name, dataUrl, ts: Date.now() });
+  if (progress.salonPhotos.length > 12) progress.salonPhotos = progress.salonPhotos.slice(0, 12);
+
+  if (!salonState.snappedThisGuest) {
+    salonState.snappedThisGuest = true;
+    progress.candies = (Number(progress.candies) || 0) + 2;
+    showSalonToast('찰칵! 앨범 저장 완료! 하치와레 +2 📸');
+  } else {
+    showSalonToast('찰칵! 앨범에 예쁘게 저장했어요! 📸');
+  }
+  persistProgress();
+  renderSalonToolTray();
+}
+
+function getSalonCanvasPoint(e) {
+  const rect = salonCanvas.getBoundingClientRect();
+  return {
+    x: ((e.clientX - rect.left) / rect.width) * salonCanvas.width,
+    y: ((e.clientY - rect.top) / rect.height) * salonCanvas.height
+  };
+}
+
+function playThrottledSalonSfx(fn, intervalMs = 150) {
+  const now = performance.now();
+  if (now - salonState.lastSfxAt < intervalMs) return;
+  salonState.lastSfxAt = now;
+  fn(progress.settings.sfx);
+}
+
+function applySalonToolAt(x, y, isClick = false) {
+  const tool = salonState.tool;
+  if (tool === 'sticker') {
+    if (!isClick) return;
+    if (salonState.stickers.length >= 6) salonState.stickers.shift();
+    salonState.stickers.push({ x, y, emoji: salonState.selectedSticker });
+    playHeart(progress.settings.sfx);
+    setSalonExpression('sparkle', 700);
+    return;
+  }
+
+  let missionChanged = false;
+  const hitRadius = tool === 'scissors' ? 38 : 50;
+
+  salonState.hair.forEach((h) => {
+    const midX = h.rootX + h.endOffsetX * 0.5;
+    const midY = h.rootY + h.baseLen * h.length * 0.48;
+    const dx = x - midX;
+    const dy = y - midY;
+    const rootDist = Math.hypot(x - h.rootX, y - h.rootY);
+    const dist = Math.min(Math.hypot(dx, dy), rootDist);
+    if (dist > hitRadius) return;
+
+    if (tool === 'shampoo') {
+      h.foam = Math.min(1, h.foam + 0.14);
+      h.wet = Math.min(1, h.wet + 0.08);
+      salonState.shampooTouched = true;
+      missionChanged = true;
+    } else if (tool === 'shower') {
+      h.foam = Math.max(0, h.foam - 0.22);
+      h.wet = Math.min(1, h.wet + 0.12);
+      missionChanged = true;
+    } else if (tool === 'dryer') {
+      h.wet = Math.max(0, h.wet - 0.2);
+      h.foam = Math.max(0, h.foam - 0.1);
+      h.swayVel += (x < 170 ? 2.4 : -2.4);
+      missionChanged = true;
+    } else if (tool === 'scissors') {
+      if (h.length > 0.2) {
+        h.length = Math.max(0.2, h.length - 0.075);
+        spawnSalonParticle('hair', h.rootX + (Math.random() - 0.5) * 14, y, {
+          color: h.color === 'rainbow' ? '#F472B6' : h.color,
+          size: 8 + Math.random() * 6,
+          vx: (Math.random() - 0.5) * 2.5,
+          vy: 1.5 + Math.random() * 2.2,
+          decay: 0.025
+        });
+        missionChanged = true;
+      }
+    } else if (tool === 'grow') {
+      if (h.length < 1.15) {
+        h.length = Math.min(1.15, h.length + 0.075);
+        missionChanged = true;
+      }
+    } else if (tool === 'curl') {
+      if (h.curl < 2.0) {
+        h.curl = Math.min(2.0, h.curl + 0.22);
+        missionChanged = true;
+      }
+    } else if (tool === 'straight') {
+      if (h.curl > 0) {
+        h.curl = Math.max(0, h.curl - 0.25);
+        missionChanged = true;
+      }
+    } else if (tool === 'dye') {
+      if (h.color !== salonState.selectedDye) {
+        h.color = salonState.selectedDye;
+        missionChanged = true;
+      }
+    }
+  });
+
+  if (tool === 'shampoo' || tool === 'shower') {
+    salonState.dirtSpots.forEach((d) => {
+      if (!d.cleaned && Math.hypot(x - d.x, y - d.y) < 38) {
+        d.cleaned = true;
+        salonState.shampooTouched = true;
+        missionChanged = true;
+        spawnSalonParticle('emoji', d.x, d.y, { emoji: '✨', size: 18, vy: -1.4, decay: 0.03 });
+      }
+    });
+  }
+
+  // Tool particles + SFX + expression
+  if (tool === 'shampoo') {
+    spawnSalonParticle('bubble', x + (Math.random() - 0.5) * 24, y + (Math.random() - 0.5) * 16, {
+      size: 5 + Math.random() * 6,
+      vy: -0.9 - Math.random() * 0.8
+    });
+    setSalonExpression('giggle', 450);
+    playThrottledSalonSfx(playBubble, 150);
+  } else if (tool === 'shower') {
+    spawnSalonParticle('drop', x + (Math.random() - 0.5) * 28, y + (Math.random() - 0.5) * 10, {
+      vy: 3.4 + Math.random() * 1.4,
+      decay: 0.04
+    });
+    playThrottledSalonSfx(playSpray, 140);
+  } else if (tool === 'dryer') {
+    spawnSalonParticle('wind', x + (Math.random() - 0.5) * 14, y + (Math.random() - 0.5) * 24, {
+      vx: x < 170 ? 4.5 : -4.5,
+      vy: (Math.random() - 0.5) * 0.6,
+      decay: 0.045
+    });
+    setSalonExpression('breeze', 450);
+    playThrottledSalonSfx(playSpray, 180);
+  } else if (tool === 'scissors') {
+    setSalonExpression('surprised', 500);
+    playThrottledSalonSfx(playSnip, 160);
+  } else if (tool === 'grow') {
+    spawnSalonParticle('emoji', x + (Math.random() - 0.5) * 18, y, { emoji: '✨', size: 16, vy: -1.4 });
+    setSalonExpression('sparkle', 600);
+    playThrottledSalonSfx(playMagicSparkle, 220);
+  } else if (tool === 'curl') {
+    spawnSalonParticle('emoji', x + (Math.random() - 0.5) * 18, y, { emoji: '🌀', size: 15, vy: -0.9 });
+    setSalonExpression('sparkle', 500);
+    playThrottledSalonSfx(playMagicSparkle, 250);
+  } else if (tool === 'straight') {
+    playThrottledSalonSfx(playTap, 180);
+  } else if (tool === 'dye') {
+    spawnSalonParticle('emoji', x + (Math.random() - 0.5) * 18, y, {
+      emoji: salonState.selectedDye === 'rainbow' ? '🌈' : '🎨',
+      size: 16,
+      vy: -1.2
+    });
+    setSalonExpression('sparkle', 550);
+    playThrottledSalonSfx(playSpray, 160);
+  }
+
+  if (missionChanged && salonState.mode === 'mission') {
+    renderSalonMissionBar();
+  }
+}
+
+function tickSalonLoop(now) {
+  if (!salonCtx || !salonCanvas || currentView !== 'salon') {
+    salonState.rafId = null;
+    return;
+  }
+
+  if (salonState.exprResetAt && now > salonState.exprResetAt && salonState.expression !== 'happy') {
+    salonState.expression = 'happy';
+    salonState.exprResetAt = 0;
+  }
+
+  // Strand spring sway physics
+  salonState.hair.forEach((h) => {
+    const k = 0.08;
+    const damp = 0.84;
+    h.swayVel += -h.sway * k;
+    h.swayVel *= damp;
+    h.sway += h.swayVel;
+  });
+
+  // Update particles
+  for (let i = salonState.particles.length - 1; i >= 0; i--) {
+    const p = salonState.particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life -= p.decay;
+    if (p.life <= 0) salonState.particles.splice(i, 1);
+  }
+
+  drawSalonScene(salonCtx, salonCanvas.width, salonCanvas.height, salonState, now, true);
+  salonState.rafId = requestAnimationFrame(tickSalonLoop);
+}
+
+function startSalonLoop() {
+  if (salonState.rafId) cancelAnimationFrame(salonState.rafId);
+  salonState.rafId = requestAnimationFrame(tickSalonLoop);
+}
+
+function stopSalonLoop() {
+  if (salonState.rafId) {
+    cancelAnimationFrame(salonState.rafId);
+    salonState.rafId = null;
+  }
+  salonState.pointerDown = false;
+  stopKoreanSpeech();
+}
+
+function openSalonView(speakGreeting = true) {
+  salonState.station = 'shampoo';
+  salonState.tool = 'shampoo';
+  updateSalonStationTabs();
+  if (salonEl.btnMission) salonEl.btnMission.classList.toggle('active-pill', salonState.mode === 'mission');
+  if (salonEl.btnFree) salonEl.btnFree.classList.toggle('active-pill', salonState.mode === 'free');
+  if (!salonState.hair || salonState.hair.length === 0) {
+    resetSalonGuest(salonState.guestId, speakGreeting);
+  } else {
+    renderSalonGuests();
+    renderSalonMissionBar();
+    renderSalonToolTray();
+  }
+  startSalonLoop();
+}
+
+if (salonCanvas) {
+  salonCanvas.addEventListener('pointerdown', (e) => {
+    unlockAudio();
+    salonCanvas.setPointerCapture?.(e.pointerId);
+    salonState.pointerDown = true;
+    const pt = getSalonCanvasPoint(e);
+    salonState.pointer = pt;
+    applySalonToolAt(pt.x, pt.y, true);
+  });
+  salonCanvas.addEventListener('pointermove', (e) => {
+    if (!salonState.pointerDown) return;
+    const pt = getSalonCanvasPoint(e);
+    salonState.pointer = pt;
+    applySalonToolAt(pt.x, pt.y, false);
+  });
+  const endSalonPtr = () => {
+    salonState.pointerDown = false;
+  };
+  salonCanvas.addEventListener('pointerup', endSalonPtr);
+  salonCanvas.addEventListener('pointercancel', endSalonPtr);
+}
+
+const btnGoSalon = document.getElementById('btn-go-salon');
+if (btnGoSalon) {
+  btnGoSalon.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    showView('salon');
+    openSalonView(true);
+  });
+}
+const btnSalonBack = document.getElementById('btn-salon-back');
+if (btnSalonBack) {
+  btnSalonBack.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    stopSalonLoop();
+    goArtHubFromUi();
+  });
+}
+if (salonEl.btnMission) {
+  salonEl.btnMission.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    salonState.mode = 'mission';
+    salonEl.btnMission.classList.add('active-pill');
+    salonEl.btnFree?.classList.remove('active-pill');
+    resetSalonGuest(salonState.guestId, true);
+  });
+}
+if (salonEl.btnFree) {
+  salonEl.btnFree.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    salonState.mode = 'free';
+    salonEl.btnFree.classList.add('active-pill');
+    salonEl.btnMission?.classList.remove('active-pill');
+    resetSalonGuest(salonState.guestId, true);
+  });
+}
+document.querySelectorAll('.salon-station-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    playTap(progress.settings.sfx);
+    const st = btn.dataset.sstation;
+    salonState.station = st;
+    if (st === 'shampoo') salonState.tool = 'shampoo';
+    else if (st === 'hair') salonState.tool = 'scissors';
+    else if (st === 'makeup') salonState.tool = 'sticker';
+    else if (st === 'photo' && salonState.background === 'salon') salonState.background = 'sakura';
+    updateSalonStationTabs();
+    renderSalonToolTray();
+  });
+});
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

@@ -4485,3 +4485,354 @@ button:active {
   display: flex;
   gap: 8px;
 }
+
+/* v40: Hair Salon Game (치이카와 반짝 미용실) */
+.landing-card.salon {
+  background: linear-gradient(135deg, #FCE7F3 0%, #F5D0FE 55%, #DBEAFE 100%);
+  border-color: #F9A8D4;
+}
+
+.salon-top-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.salon-mode-row {
+  display: flex;
+  gap: 6px;
+}
+
+.salon-mode-row .icon-pill-btn {
+  flex: 1;
+  padding: 5px 8px;
+  font-size: 0.78rem;
+}
+
+.salon-guest-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.salon-guest-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 2px;
+  border-radius: 14px;
+  border: 2px solid var(--border-soft);
+  background: #FFFFFF;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #4B5563;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.salon-guest-btn img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.salon-guest-btn span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.salon-guest-btn.active {
+  border-color: #EC4899;
+  background: #FDF2F8;
+  color: #9D174D;
+  box-shadow: 0 3px 0 rgba(236, 72, 153, 0.25);
+}
+
+.salon-mission-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-bottom: 6px;
+  min-height: 28px;
+}
+
+.salon-order-pill {
+  background: #FFFBEB;
+  border: 1.5px solid #FCD34D;
+  color: #92400E;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.salon-order-pill.done {
+  background: #DCFCE7;
+  border-color: #4ADE80;
+  color: #166534;
+}
+
+.salon-claim-btn {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 2px solid #CA8A04;
+  background: linear-gradient(180deg, #FEF08A 0%, #FACC15 100%);
+  color: #713F12;
+  font-size: 0.88rem;
+  font-weight: 900;
+  box-shadow: 0 4px 0 #CA8A04;
+  cursor: pointer;
+  animation: newPulse 1.4s ease-in-out infinite;
+}
+
+.salon-stage-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 356px;
+  margin: 0 auto 7px;
+  border-radius: 26px;
+  border: 3.5px solid #F9A8D4;
+  background: #FFF1F2;
+  overflow: hidden;
+  box-shadow: 0 6px 0 rgba(244, 114, 182, 0.24);
+  aspect-ratio: 340 / 280;
+}
+
+#salon-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.salon-flash {
+  position: absolute;
+  inset: 0;
+  background: #FFFFFF;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.salon-flash.active {
+  animation: salonFlash 0.35s ease-out;
+}
+
+@keyframes salonFlash {
+  0% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+
+.salon-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  background: rgba(17, 24, 39, 0.78);
+  color: #FFFFFF;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  white-space: nowrap;
+  max-width: 92%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.salon-toast.show {
+  opacity: 1;
+}
+
+.salon-station-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.salon-station-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 6px 2px;
+  border-radius: 14px;
+  border: 2px solid #FBCFE8;
+  background: #FFFFFF;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #6B7280;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(244, 114, 182, 0.16);
+}
+
+.salon-station-btn span {
+  font-size: 0.68rem;
+}
+
+.salon-station-btn.active {
+  background: linear-gradient(180deg, #FDF2F8 0%, #FCE7F3 100%);
+  border-color: #EC4899;
+  color: #9D174D;
+  box-shadow: 0 3px 0 #EC4899;
+}
+
+.salon-tool-tray {
+  background: #FFFFFF;
+  border: 2px solid var(--border-soft);
+  border-radius: 20px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  box-shadow: 0 4px 0 rgba(215, 185, 148, 0.25);
+}
+
+.salon-tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: center;
+}
+
+.salon-tool-btn {
+  flex: 1 1 auto;
+  min-width: 60px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 7px 6px;
+  border-radius: 13px;
+  border: 2px solid #E5E7EB;
+  background: #F9FAFB;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #374151;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.salon-tool-btn.active {
+  border-color: #EC4899;
+  background: #FCE7F3;
+  color: #9D174D;
+  box-shadow: 0 3px 0 rgba(236, 72, 153, 0.28);
+}
+
+.salon-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.salon-sub-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #6B7280;
+  margin-right: 2px;
+}
+
+.salon-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 0 0 1.5px #D1D5DB;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  background: #F3F4F6;
+}
+
+.salon-swatch.rainbow {
+  background: conic-gradient(#FB7185, #FBBF24, #34D399, #38BDF8, #A78BFA, #F472B6, #FB7185);
+}
+
+.salon-swatch.active {
+  box-shadow: 0 0 0 3px #EC4899;
+  transform: scale(1.12);
+}
+
+.salon-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: center;
+}
+
+.salon-chip {
+  padding: 5px 8px;
+  border-radius: 999px;
+  border: 1.5px solid #E5E7EB;
+  background: #F9FAFB;
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: #374151;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.salon-chip.active {
+  border-color: #8B5CF6;
+  background: #EDE9FE;
+  color: #5B21B6;
+}
+
+.salon-album-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  max-height: 112px;
+  overflow-y: auto;
+}
+
+.salon-album-item {
+  position: relative;
+  border-radius: 10px;
+  border: 2px solid #FBCFE8;
+  overflow: hidden;
+  aspect-ratio: 340 / 280;
+  background: #FFFFFF;
+}
+
+.salon-album-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.salon-album-del {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(17, 24, 39, 0.7);
+  color: #FFFFFF;
+  font-size: 0.65rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}

@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=39" />
+  <link rel="stylesheet" href="./styles.css?v=40" />
 </head>
 <body>
   <div class="app-shell">
@@ -113,7 +113,6 @@
           <strong class="subject-title">수학</strong>
           <small class="subject-sub">구구단 · 세로셈 · 시계</small>
           <span class="subject-pill">⭐ <b id="landing-math-stars">0</b> · 3가지</span>
-          <span class="subject-new-tag">NEW 세로셈!</span>
         </button>
 
         <button id="btn-go-korean" class="subject-card korean" type="button">
@@ -142,8 +141,9 @@
             <span class="subject-icon">🎨</span>
           </div>
           <strong class="subject-title">그림·음악</strong>
-          <small class="subject-sub">그림 전시관 · 피아노</small>
-          <span class="subject-pill">🖼️ <b id="landing-artworks">0</b>점 · 2가지</span>
+          <small class="subject-sub">미용실 · 그림 · 피아노</small>
+          <span class="subject-pill">🖼️ <b id="landing-artworks">0</b>점 · 3가지</span>
+          <span class="subject-new-tag">NEW 미용실!</span>
         </button>
       </div>
     </section>
@@ -219,6 +219,18 @@
       </div>
 
       <div class="landing-cards">
+        <button id="btn-go-salon" class="landing-card salon" type="button">
+          <div class="landing-card-icon">💇‍♀️</div>
+          <div class="landing-card-body">
+            <strong>치이카와 반짝 미용실 <span class="new-pill">NEW</span></strong>
+            <small>샴푸 · 커트 · 마법 자라기 · 파마 · 염색 · 포토부스!</small>
+            <div class="landing-stats">
+              <span>📸 완성 <b id="landing-salon">0</b>명</span>
+            </div>
+          </div>
+          <span class="landing-arrow">➡️</span>
+        </button>
+
         <button id="btn-go-drawing" class="landing-card drawing" type="button">
           <div class="landing-card-icon">🎨</div>
           <div class="landing-card-body">
@@ -1377,8 +1389,43 @@
         </div>
       </div>
     </section>
+
+    <!-- 14. HAIR SALON VIEW (치이카와 반짝 미용실) -->
+    <section id="view-salon" class="view" aria-label="치이카와 반짝 미용실">
+      <div class="sub-header" style="margin-bottom: 6px;">
+        <button id="btn-salon-back" class="icon-pill-btn" type="button">⬅️ 그림·음악</button>
+        <div class="sub-title">💇‍♀️ 반짝 미용실</div>
+        <div class="candy-badge"><img src="./icons/hachiware.svg" class="hachi-icon" alt="하치와레" /> <span id="salon-candies">10</span></div>
+      </div>
+
+      <div class="salon-top-bar">
+        <div class="salon-mode-row">
+          <button id="btn-salon-mode-mission" class="icon-pill-btn active-pill" type="button">📋 손님 주문</button>
+          <button id="btn-salon-mode-free" class="icon-pill-btn" type="button">✨ 자유 꾸미기</button>
+        </div>
+        <div id="salon-guest-strip" class="salon-guest-strip" role="tablist" aria-label="손님 선택"></div>
+      </div>
+
+      <div id="salon-mission-bar" class="salon-mission-bar"></div>
+
+      <div class="salon-stage-wrap">
+        <canvas id="salon-canvas" width="340" height="280"></canvas>
+        <div id="salon-flash" class="salon-flash"></div>
+        <div id="salon-toast" class="salon-toast"></div>
+      </div>
+
+      <div class="salon-station-tabs" role="tablist" aria-label="미용실 스테이션">
+        <button class="salon-station-btn active" type="button" data-sstation="shampoo">🧴<span>샴푸</span></button>
+        <button class="salon-station-btn" type="button" data-sstation="hair">✂️<span>헤어</span></button>
+        <button class="salon-station-btn" type="button" data-sstation="makeup">🌸<span>화장</span></button>
+        <button class="salon-station-btn" type="button" data-sstation="style">🎀<span>코디</span></button>
+        <button class="salon-station-btn" type="button" data-sstation="photo">📸<span>포토</span></button>
+      </div>
+
+      <div id="salon-tool-tray" class="salon-tool-tray"></div>
+    </section>
   </div>
 
-  <script type="module" src="./app.js?v=39"></script>
+  <script type="module" src="./app.js?v=40"></script>
 </body>
 </html>

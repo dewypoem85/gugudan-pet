@@ -251,3 +251,29 @@ export function speakKorean(text, enabled = true, opts = {}) {
     // Ignore TTS failures
   }
 }
+
+export function playSnip(enabled = true) {
+  if (!enabled) return;
+  playTone(1400, 0, 0.045, 'square', 0.06);
+  playTone(900, 0.028, 0.045, 'triangle', 0.08);
+}
+
+export function playBubble(enabled = true) {
+  if (!enabled) return;
+  const jitter = (Math.random() - 0.5) * 120;
+  playTone(420 + jitter, 0, 0.065, 'sine', 0.09);
+  playTone(780 + jitter, 0.035, 0.075, 'sine', 0.08);
+}
+
+export function playSpray(enabled = true) {
+  if (!enabled) return;
+  playTone(620, 0, 0.07, 'sine', 0.05);
+  playTone(860, 0.03, 0.08, 'triangle', 0.045);
+}
+
+export function playShutter(enabled = true) {
+  if (!enabled) return;
+  playTone(1100, 0, 0.05, 'square', 0.08);
+  playTone(680, 0.04, 0.06, 'triangle', 0.09);
+  playTone(1320, 0.11, 0.22, 'sine', 0.12);
+}
