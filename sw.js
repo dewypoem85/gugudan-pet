@@ -1,8 +1,8 @@
-const CACHE_NAME = 'gugudan-pet-v44';
+const CACHE_NAME = 'gugudan-pet-v45';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=44',
+  './styles.css?v=45',
   './data.js',
   './audio.js',
   './english.js',
@@ -12,12 +12,20 @@ const ASSETS = [
   './korean.js',
   './vertical.js',
   './salon.js',
-  './app.js?v=44',
+  './app.js?v=45',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/hachiware.svg',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './icons/pet-1.svg',
+  './icons/pet-3.svg',
+  './icons/pet-4.svg',
+  './icons/pet-5.svg',
+  './icons/pet-6.svg',
+  './icons/pet-7.svg',
+  './icons/pet-8.svg',
+  './icons/pet-9.svg'
 ];
 
 self.addEventListener('install', (event) => {
@@ -53,31 +61,34 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (url.origin !== self.location.origin) return;
+  // Keep Range/streaming audio bypassed for iOS/Android compatibility
   if (event.request.headers.has('range') || url.pathname.endsWith('.mp3')) return;
 
-  let req = event.request;
-  if (event.request.mode === 'navigate') {
-    try {
-      req = new Request(event.request, { cache: 'no-cache' });
-    } catch {
-      req = event.request;
-    }
-  }
-
+  // Cache-First (local storage first) to minimize server/Cloudflare requests
   event.respondWith(
-    fetch(req)
-      .then((res) => {
+    caches.match(event.request, { ignoreSearch: false }).then((cached) => {
+      if (cached) return cached;
+
+      if (event.request.mode === 'navigate') {
+        return caches.match('./index.html').then((cachedIndex) => {
+          if (cachedIndex) return cachedIndex;
+          return fetch(event.request).then((res) => {
+            if (res && res.status === 200 && res.type === 'basic') {
+              const clone = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone));
+            }
+            return res;
+          });
+        });
+      }
+
+      return fetch(event.request).then((res) => {
         if (res && res.status === 200 && res.type === 'basic') {
           const clone = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return res;
-      })
-      .catch(() =>
-        caches.match(event.request).then((c) => {
-          if (c) return c;
-          return event.request.mode === 'navigate' ? caches.match('./index.html') : Response.error();
-        })
-      )
+      });
+    })
   );
 });

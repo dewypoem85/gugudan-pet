@@ -7361,6 +7361,8 @@ if (btnLandingRefresh) {
 }
 
 if ('serviceWorker' in navigator) {
+  const SW_CHECK_KEY = 'gugudan_sw_last_check_v1';
+  const SW_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // Check at most once every 6 hours to save requests
   const hadController = Boolean(navigator.serviceWorker.controller);
   let swReloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -7371,9 +7373,8 @@ if ('serviceWorker' in navigator) {
 
   window.addEventListener('load', () => {
     navigator.serviceWorker
-      .register('./sw.js', { updateViaCache: 'none' })
+      .register('./sw.js', { updateViaCache: 'all' })
       .then((reg) => {
-        reg.update().catch(() => {});
         if (reg.waiting) {
           reg.waiting.postMessage({ type: 'SKIP_WAITING' });
         }
@@ -7386,11 +7387,15 @@ if ('serviceWorker' in navigator) {
             }
           });
         });
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') {
+        try {
+          const lastCheck = Number(localStorage.getItem(SW_CHECK_KEY) || 0);
+          if (Date.now() - lastCheck > SW_CHECK_INTERVAL_MS) {
+            localStorage.setItem(SW_CHECK_KEY, String(Date.now()));
             reg.update().catch(() => {});
           }
-        });
+        } catch {
+          // Ignore storage errors
+        }
       })
       .catch(() => {});
   });
